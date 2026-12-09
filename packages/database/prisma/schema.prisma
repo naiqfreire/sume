@@ -1,0 +1,19 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../../../apps/api/src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Temporary placeholder so Prisma can generate a client before the first
+/// domain model exists. Remove it when SoilSample/Farmer/User land.
+model AppMetadata {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("app_metadata")
+}
