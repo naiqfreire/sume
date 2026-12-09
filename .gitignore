@@ -1,16 +1,25 @@
-# Dependencies 
-node\_modules/ 
-.pnpm-store/ 
+# Dependencies
+node_modules/
+.pnpm-store/
 
-# Build & Output 
-.next/ dist/ build/ out/ 
+# Build & Output
+.next/
+dist/
+build/
+out/
+apps/api/src/generated/
+coverage/
+*.tsbuildinfo
 
 # Environment Secrets
-.env 
-.env.local 
-.env.development.local 
-.env.test.local 
-.env.production.local 
+.env
+.env.*
+!.env.example
 
-# Database & OS 
-\*.sqlite \*.log .DS\_Store
+# Local scratch
+.superpowers/
+
+# Database & OS
+*.sqlite
+*.log
+.DS_Store

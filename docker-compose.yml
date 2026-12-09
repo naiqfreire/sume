@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sume}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sume}
+      POSTGRES_DB: ${POSTGRES_DB:-sume}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - sume_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sume} -d ${POSTGRES_DB:-sume}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  sume_pgdata:

@@ -1,0 +1,20 @@
+{
+  "name": "sume",
+  "version": "0.0.0",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "postinstall": "node scripts/setup-env.mjs && npm run db:generate",
+    "setup": "node scripts/setup-env.mjs",
+    "db:up": "docker compose up -d --wait db",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && docker compose up -d --wait db",
+    "db:generate": "npm run generate --workspace @sume/database",
+    "db:migrate": "npm run migrate:dev --workspace @sume/database",
+    "db:deploy": "npm run migrate:deploy --workspace @sume/database",
+    "api:dev": "npm run start:dev --workspace @sume/api",
+    "api:build": "npm run build --workspace @sume/api",
+    "test": "npm run test --workspaces --if-present"
+  }
+}
