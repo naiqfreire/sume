@@ -1,0 +1,15 @@
+{
+  "name": "@sume/database",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "generate": "prisma generate",
+    "migrate:dev": "prisma generate && prisma migrate dev",
+    "migrate:deploy": "prisma generate && prisma migrate deploy",
+    "studio": "prisma studio"
+  },
+  "devDependencies": {
+    "dotenv": "^16.4.0",
+    "prisma": "^7.0.0"
+  }
+}

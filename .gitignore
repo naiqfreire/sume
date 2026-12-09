@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build & Output
+.next/
+dist/
+build/
+out/
+apps/api/src/generated/
+coverage/
+*.tsbuildinfo
+
+# Environment Secrets
+.env
+.env.*
+!.env.example
+
+# Local scratch
+.superpowers/
+
+# Database & OS
+*.sqlite
+*.log
+.DS_Store
