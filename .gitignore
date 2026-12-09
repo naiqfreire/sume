@@ -1,0 +1,16 @@
+# Dependencies 
+node\_modules/ 
+.pnpm-store/ 
+
+# Build & Output 
+.next/ dist/ build/ out/ 
+
+# Environment Secrets
+.env 
+.env.local 
+.env.development.local 
+.env.test.local 
+.env.production.local 
+
+# Database & OS 
+\*.sqlite \*.log .DS\_Store
