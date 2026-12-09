@@ -35,4 +35,12 @@ describe('HealthService', () => {
 
     await expect(service.check()).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
+
+  it('reports down when the PostGIS version is empty', async () => {
+    const service = new HealthService(
+      prismaWith(vi.fn().mockResolvedValue([{ version: '' }])),
+    );
+
+    await expect(service.check()).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
 });
