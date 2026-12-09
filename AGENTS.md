@@ -29,9 +29,9 @@ sume/
  │    ├── api/                    # NestJS Monolithic Backend
  │    │    ├── src/
  │    │    │    ├── modules/      # Vertical Slices (Feature Modules)
- │    │    │    │    ├── samples/ # FR01 & Audit (Controller, Service, DTOs, Tests)
- │    │    │    │    ├── farmers/ # FR02 & PII Management (Controller, Service, DTOs, Tests)
- │    │    │    │    ├── observatory/ # FR04/FR05 H3 Aggregation (Controller, Service, Tests)
+ │    │    │    │    ├── samples/ # FR01 & Audit (Controller, Service, DTOs, Tests; planned)
+ │    │    │    │    ├── farmers/ # FR02 & PII Management (Controller, Service, DTOs, Tests; planned)
+ │    │    │    │    ├── observatory/ # FR04/FR05 H3 Aggregation (Controller, Service, Tests; planned)
  │    │    │    │    ├── auth/    # NFR03 dual-token auth, User/RefreshToken (planned)
  │    │    │    │    └── health/  # Public liveness + DB/PostGIS check
  │    │    │    ├── common/       # Guards (RBAC), Prisma service, Interceptors, Filters, Middleware
@@ -44,13 +44,20 @@ sume/
  │         │    ├── lib/          # Dexie.js DB, Sync Engine, H3 Utilities
  │         │    └── services/     # API Client & Axios/Fetch Interceptors
  ├── packages/
- │    └── database/               # Shared Prisma Schema, Migrations & Seeds
+ │    └── database/               # Shared Prisma schema, config & migrations
  │         └── prisma/
  │              ├── schema.prisma
- │              └── seed.ts
+ │              └── seed.ts        # planned
  ├── docker-compose.yml           # PostgreSQL + PostGIS container config
  └── SPEC.md                      # Public Technical Specification (Source of Truth)
 ```
+
+> **Repository status**: `apps/web` currently contains a Vite + React scaffold.
+> The target remains Next.js (see `SPEC.md`); migrating it is a separate,
+> tracked task. Do not assume App Router files exist until that migration lands.
+
+When auth lands, the `User` and `RefreshToken` models belong in
+`packages/database`, not in the API slice.
 
 ---
 
@@ -109,6 +116,8 @@ AI Agents operating on this codebase **MUST NOT**:
 - Do not place business logic inside NestJS Controllers or Next.js Page components.
 - Do not modify core architecture decisions in `SPEC.md` without explicit human authorization.
 - Do not implement without explicit authorization (e.g. yes, proceed).
+
+Git operations are governed by §6 (Commit Discipline).
 
 ---
 

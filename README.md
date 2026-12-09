@@ -38,6 +38,21 @@ curl http://localhost:3000/health
 If the database is unreachable the same endpoint returns `503`, even when the
 API started while the container was down.
 
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run setup` | Copies `.env.example` to `.env` if `.env` is missing |
+| `npm run db:up` | Starts the PostGIS container and waits for healthy |
+| `npm run db:down` | Stops the container |
+| `npm run db:reset` | Drops the volume and starts a fresh container |
+| `npm run db:generate` | Regenerates the Prisma client |
+| `npm run db:migrate` | Generates the client and applies dev migrations |
+| `npm run db:deploy` | Generates the client and applies migrations (no prompts) |
+| `npm run api:dev` | NestJS API in watch mode |
+| `npm run api:build` | Compiles the API |
+| `npm test` | Runs every workspace test suite (unit and e2e) |
+
 ## Environment and secrets
 
 - `.env` is local-only and ignored by Git.
@@ -54,6 +69,14 @@ npm test
 The API unit and e2e suites run on Vitest and mock Prisma, so they do not need
 Docker. The live database path is verified with `npm run db:up` plus the
 `/health` endpoint.
+
+To run the live query-timeout regression test against the container, point
+`TEST_DATABASE_URL` at it:
+
+```bash
+set -a; . ./.env; set +a
+TEST_DATABASE_URL="$DATABASE_URL" npm test --workspace @sume/api
+```
 
 ## Troubleshooting
 

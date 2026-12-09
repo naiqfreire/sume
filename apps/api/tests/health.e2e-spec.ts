@@ -16,8 +16,15 @@ const createApp = async (queryRaw: Mock): Promise<INestApplication> => {
 };
 
 describe('GET /health', () => {
+  let app: INestApplication | undefined;
+
+  afterEach(async () => {
+    await app?.close();
+    app = undefined;
+  });
+
   it('returns 200 and the PostGIS version when the database is up', async () => {
-    const app = await createApp(vi.fn().mockResolvedValue([{ version: '3.5 USE_GEOS=1' }]));
+    app = await createApp(vi.fn().mockResolvedValue([{ version: '3.5 USE_GEOS=1' }]));
 
     const response = await request(app.getHttpServer()).get('/health').expect(200);
 
@@ -26,11 +33,10 @@ describe('GET /health', () => {
       database: { status: 'up', postgis: '3.5 USE_GEOS=1' },
       timestamp: expect.any(String),
     });
-    await app.close();
   });
 
   it('returns 503 when the database is unreachable', async () => {
-    const app = await createApp(vi.fn().mockRejectedValue(new Error('ECONNREFUSED')));
+    app = await createApp(vi.fn().mockRejectedValue(new Error('ECONNREFUSED')));
 
     const response = await request(app.getHttpServer()).get('/health').expect(503);
 
@@ -39,6 +45,5 @@ describe('GET /health', () => {
       database: { status: 'down' },
       timestamp: expect.any(String),
     });
-    await app.close();
   });
 });

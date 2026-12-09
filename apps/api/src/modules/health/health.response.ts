@@ -1,5 +1,11 @@
-export interface HealthResponse {
-  status: 'ok' | 'error';
-  database: { status: 'up' | 'down'; postgis?: string };
-  timestamp: string;
-}
+export type HealthResponse =
+  | {
+      status: 'ok';
+      database: { status: 'up'; postgis: string };
+      timestamp: string;
+    }
+  | {
+      status: 'error';
+      database: { status: 'down' };
+      timestamp: string;
+    };

@@ -8,7 +8,7 @@ async function bootstrap(): Promise<void> {
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.enableShutdownHooks();
   const config = app.get(ConfigService);
-  await app.listen(config.get<number>('PORT') ?? 3000);
+  await app.listen(Number(config.get('PORT') ?? 3000));
 }
 
 await bootstrap();
