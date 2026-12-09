@@ -13,6 +13,8 @@
 - Next.js;
 - Dexie.js;
 - Tailwind CSS;
+- Prisma ORM;
+- Leaflet.js + `h3-js`;
 - PostgreSQL + PostGIS.
 
 ---
@@ -29,8 +31,10 @@ sume/
  │    │    │    ├── modules/      # Vertical Slices (Feature Modules)
  │    │    │    │    ├── samples/ # FR01 & Audit (Controller, Service, DTOs, Tests)
  │    │    │    │    ├── farmers/ # FR02 & PII Management (Controller, Service, DTOs, Tests)
- │    │    │    │    └── observatory/ # FR04/FR05 H3 Aggregation (Controller, Service, Tests)
- │    │    │    ├── common/       # Guards (RBAC), Interceptors, Filters, Middleware
+ │    │    │    │    ├── observatory/ # FR04/FR05 H3 Aggregation (Controller, Service, Tests)
+ │    │    │    │    ├── auth/    # NFR03 dual-token auth, User/RefreshToken (planned)
+ │    │    │    │    └── health/  # Public liveness + DB/PostGIS check
+ │    │    │    ├── common/       # Guards (RBAC), Prisma service, Interceptors, Filters, Middleware
  │    │    │    └── main.ts
  │    │    └── tests/              # Integration & E2E Tests
  │    └── web/                    # Next.js Frontend (PWA - pt-BR UI)
@@ -72,7 +76,7 @@ sume/
 
 ---
 
-## 5. Security Requirements
+## 4. Security Requirements
 
 1. **Password Hashing**:
    - MUST use **`argon2id`** via the `argon2` package.
@@ -91,7 +95,7 @@ sume/
 
 ---
 
-## 6. Prohibitions
+## 5. Prohibitions
 
 AI Agents operating on this codebase **MUST NOT**:
 
@@ -104,12 +108,11 @@ AI Agents operating on this codebase **MUST NOT**:
 - Do not write raw SQL strings when Prisma ORM models and type-safe queries can be used.
 - Do not place business logic inside NestJS Controllers or Next.js Page components.
 - Do not modify core architecture decisions in `SPEC.md` without explicit human authorization.
-- Do not run git commit, git push, git merge, git rebase on shared branches, or open a PR. Propose the commit instead (show files for commit).
 - Do not implement without explicit authorization (e.g. yes, proceed).
 
 ---
 
-## 8. Commit Discipline
+## 6. Commit Discipline
 
 - `develop` must exist on `origin`. If it does not, stop and ask the user to create it. Never create or push a remote branch.
 
@@ -119,7 +122,7 @@ Commits are the user's responsibility. The agent never runs git commit, git push
 
 A single task may require multiple atomic commits. The agent must present the diff and the proposed message.
 
-## 9. Completion Report Requirements
+## 7. Completion Report Requirements
 
 Upon finishing any assigned feature, refactoring, or bug fix, agents MUST output a standardized **Completion Report** summarizing their work:
 
