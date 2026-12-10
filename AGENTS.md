@@ -52,9 +52,8 @@ sume/
  └── SPEC.md                      # Public Technical Specification (Source of Truth)
 ```
 
-> **Repository status**: `apps/web` currently contains a Vite + React scaffold.
-> The target remains Next.js (see `SPEC.md`); migrating it is a separate,
-> tracked task. Do not assume App Router files exist until that migration lands.
+> **Repository status**: `apps/web` is a Next.js App Router PWA (foundation
+> landed in frontend Task 1). Later tasks add the feature routes.
 
 When auth lands, the `User` and `RefreshToken` models belong in
 `packages/database`, not in the API slice.
