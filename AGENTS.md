@@ -129,7 +129,7 @@ The agent may run read-only inspection (git status, git diff, git log, git branc
 
 Commits are the user's responsibility. The agent never runs git commit, git push, git merge, git rebase on shared branches, or any command that opens or edits a PR. Instead, the agent proposes a commit message and the exact list of files to stage.
 
-A single task may require multiple atomic commits. The agent must present the diff and the proposed message.
+A single task may require multiple atomic commits. Split the work in dependency order — normalization, dependencies/lockfile, schema/migrations, seeds, shared primitives, guards, services + unit tests, bootstrap/module wiring, controllers + e2e, docs, CI — with one concern per commit, tests in the commit they cover, and `package.json` together with `package-lock.json`. Keep every diff reviewable and split it further when it mixes unrelated areas or exceeds roughly 300 meaningful lines (excluding lockfiles and generated code). For each commit, state the ordinal, subject/body, exact file paths and verification command, then confirm with `git show --stat HEAD` after it lands.
 
 ## 7. Completion Report Requirements
 
