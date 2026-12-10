@@ -18,6 +18,7 @@ See [`SPEC.md`](./SPEC.md) for the technical specification.
 npm install
 npm run db:up      # starts PostGIS and waits until healthy
 npm run db:migrate # applies migrations (enables PostGIS)
+npm run db:seed    # seeds the demo Admin and Field Agent users
 npm run api:dev    # http://localhost:3000
 ```
 
@@ -49,6 +50,7 @@ API started while the container was down.
 | `npm run db:generate` | Regenerates the Prisma client |
 | `npm run db:migrate` | Generates the client and applies dev migrations |
 | `npm run db:deploy` | Generates the client and applies migrations (no prompts) |
+| `npm run db:seed` | Seeds the demo Admin and Field Agent users |
 | `npm run api:dev` | NestJS API in watch mode |
 | `npm run api:build` | Compiles the API |
 | `npm test` | Runs every workspace test suite (unit and e2e) |
@@ -59,6 +61,8 @@ API started while the container was down.
 - `.env.example` holds placeholder values and is safe to commit.
 - Change `POSTGRES_*` and `DATABASE_URL` together if you use different
   credentials or a non-default port.
+- `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and the `DEMO_*` accounts are
+  local MVP values only. Replace them before any real deployment.
 
 ## Tests
 
