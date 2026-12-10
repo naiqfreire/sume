@@ -50,6 +50,36 @@ model Farmer {
   @@map("farmers")
 }
 
+enum SampleStatus {
+  PENDING_VALIDATION
+  APPROVED
+  REJECTED
+}
+
+model SoilSample {
+  id             String       @id @default(uuid()) @db.Uuid
+  clientSampleId String       @unique @map("client_sample_id")
+  ph             Float
+  aluminum       Float
+  calcium        Float
+  magnesium      Float
+  potassium      Float
+  phosphorus     Float
+  latitude       Float
+  longitude      Float
+  h3Index        String       @map("h3_index")
+  status         SampleStatus @default(PENDING_VALIDATION)
+  collectedAt    DateTime     @map("collected_at")
+  reviewedAt     DateTime?    @map("reviewed_at")
+  reviewerNote   String?      @map("reviewer_note")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([h3Index, status])
+  @@index([collectedAt])
+  @@map("soil_samples")
+}
+
 /// Temporary placeholder from the initial migration; no domain model uses it.
 model AppMetadata {
   id        String   @id @default(uuid()) @db.Uuid
