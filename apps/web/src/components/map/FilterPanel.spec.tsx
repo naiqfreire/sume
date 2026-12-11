@@ -1,5 +1,4 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { latLngToCell } from 'h3-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type {
   ObservatoryFilters,
@@ -8,8 +7,6 @@ import type {
 import { FilterPanel } from './FilterPanel';
 
 afterEach(() => cleanup());
-
-const CELL = latLngToCell(-6.0678, -49.9022, 7);
 
 const setup = (filters: ObservatoryFilters = {}, open = true) => {
   const onChange = vi.fn();
@@ -26,14 +23,15 @@ const setup = (filters: ObservatoryFilters = {}, open = true) => {
 };
 
 describe('FilterPanel', () => {
-  it('renders pH, date and ring fields with pt-BR labels', () => {
+  it('renders pH and date fields with pt-BR labels and no ring select', () => {
     setup();
 
     expect(screen.getByLabelText('pH mínimo')).toBeTruthy();
     expect(screen.getByLabelText('pH máximo')).toBeTruthy();
     expect(screen.getByLabelText('Data inicial')).toBeTruthy();
     expect(screen.getByLabelText('Data final')).toBeTruthy();
-    expect(screen.getByLabelText('Raio de busca')).toBeTruthy();
+    // Near-me only centers the map now; the ring-radius select is gone.
+    expect(screen.queryByLabelText('Raio de busca')).toBeNull();
   });
 
   it('emits parsed filters, accepting a comma decimal separator', () => {
@@ -46,41 +44,26 @@ describe('FilterPanel', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ phMin: 5.5 }));
   });
 
-  it('emits date bounds and the ring size', () => {
-    const { onChange } = setup({ h3: CELL, k: 2 });
+  it('emits date bounds without any near-me cell or ring', () => {
+    const { onChange } = setup();
 
     fireEvent.change(screen.getByLabelText('Data inicial'), {
       target: { value: '2026-01-01' },
     });
+
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ from: '2026-01-01' }),
     );
-
-    fireEvent.change(screen.getByLabelText('Raio de busca'), {
-      target: { value: '3' },
-    });
-    expect(onChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ k: 3, h3: CELL }),
-    );
-  });
-
-  it('disables the ring select until a near-me cell is set', () => {
-    setup();
-
-    expect(screen.getByLabelText('Raio de busca')).toBeDisabled();
-  });
-
-  it('enables the ring select once a near-me cell is set', () => {
-    setup({ h3: CELL, k: 2 });
-
-    expect(screen.getByLabelText('Raio de busca')).not.toBeDisabled();
+    const emitted = onChange.mock.calls.at(-1)?.[0] as ObservatoryFilters;
+    expect(emitted.h3).toBeUndefined();
+    expect(emitted.k).toBeUndefined();
   });
 
   it('syncs the draft when filters change outside the panel', () => {
     const onChange = vi.fn();
     const { rerender } = render(
       <FilterPanel
-        filters={{ h3: CELL, k: 2 }}
+        filters={{ phMin: 4 }}
         onChange={onChange}
         open
         onOpenChange={vi.fn()}
@@ -89,14 +72,13 @@ describe('FilterPanel', () => {
 
     rerender(
       <FilterPanel
-        filters={{ h3: CELL, k: 0, phMin: 5 }}
+        filters={{ phMin: 5 }}
         onChange={onChange}
         open
         onOpenChange={vi.fn()}
       />,
     );
 
-    expect(screen.getByLabelText('Raio de busca')).toHaveValue('0');
     expect(screen.getByLabelText('pH mínimo')).toHaveValue('5');
   });
 
@@ -166,16 +148,17 @@ describe('FilterPanel', () => {
     expect(screen.queryByRole('button', { name: 'Fechar filtros' })).toBeNull();
   });
 
-  it('preserves the near-me cell when other filters change', () => {
-    const { onChange } = setup({ h3: CELL, k: 2 });
+  it('emits only panel filters when other fields change', () => {
+    const { onChange } = setup();
 
     fireEvent.change(screen.getByLabelText('pH máximo'), {
       target: { value: '7' },
     });
 
-    expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({ h3: CELL, k: 2, phMax: 7 }),
-    );
+    const emitted = onChange.mock.calls.at(-1)?.[0] as ObservatoryFilters;
+    expect(emitted).toEqual(expect.objectContaining({ phMax: 7 }));
+    expect(emitted.h3).toBeUndefined();
+    expect(emitted.k).toBeUndefined();
   });
 
   it('blocks an invalid pH range with a pt-BR error and emits nothing', () => {
@@ -202,17 +185,24 @@ describe('FilterPanel', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('clears the panel filters keeping the near-me cell', () => {
-    const { onChange } = setup({ h3: CELL, k: 3, phMin: 5, from: '2026-01-01' });
+  it('clears all filters including any near-me cell and ring', () => {
+    const { onChange } = setup({
+      h3: '87a8c1a0dffffff',
+      k: 3,
+      phMin: 5,
+      from: '2026-01-01',
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const emitted = onChange.mock.calls[0][0] as ObservatoryFilters;
-    expect(emitted.h3).toBe(CELL);
-    expect(emitted.k).toBe(2);
+    expect(emitted.h3).toBeUndefined();
+    expect(emitted.k).toBeUndefined();
     expect(emitted.phMin).toBeUndefined();
     expect(emitted.from).toBeUndefined();
+    expect(screen.getByLabelText('pH mínimo')).toHaveValue('');
+    expect(screen.getByLabelText('Data inicial')).toHaveValue('');
   });
 
   it('resets the indicator to pH when clearing filters', () => {

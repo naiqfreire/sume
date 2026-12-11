@@ -23,13 +23,9 @@ interface FilterDraft {
   phMax: string;
   from: string;
   to: string;
-  k: number;
 }
 
-const DEFAULT_RING = 2;
-const RING_OPTIONS = [0, 1, 2, 3] as const;
-
-const EMPTY_DRAFT: FilterDraft = { phMin: '', phMax: '', from: '', to: '', k: DEFAULT_RING };
+const EMPTY_DRAFT: FilterDraft = { phMin: '', phMax: '', from: '', to: '' };
 
 function draftFromFilters(filters: ObservatoryFilters): FilterDraft {
   return {
@@ -37,7 +33,6 @@ function draftFromFilters(filters: ObservatoryFilters): FilterDraft {
     phMax: filters.phMax === undefined ? '' : String(filters.phMax),
     from: filters.from ?? '',
     to: filters.to ?? '',
-    k: filters.k ?? DEFAULT_RING,
   };
 }
 
@@ -50,10 +45,8 @@ function parseDecimalInput(value: string): number | undefined {
   return Number(trimmed);
 }
 
-function buildFilters(draft: FilterDraft, h3: string | undefined): ObservatoryFilters {
+function buildFilters(draft: FilterDraft): ObservatoryFilters {
   return {
-    h3,
-    k: draft.k,
     phMin: parseDecimalInput(draft.phMin),
     phMax: parseDecimalInput(draft.phMax),
     from: draft.from === '' ? undefined : draft.from,
@@ -93,22 +86,20 @@ function FilterField({
 }
 
 /**
- * Observatory filters (FR05): indicator, pH range, sampling date bounds and
- * the near-me ring size. The panel stays collapsed behind the "Filtros"
- * trigger at every breakpoint. When opened it expands in normal document
- * flow (full width of the controls row), pushing the map and legend down
- * instead of overlaying them.
+ * Observatory filters (FR05): indicator, pH range and sampling date
+ * bounds. The panel stays collapsed behind the "Filtros" trigger at every
+ * breakpoint. When opened it expands in normal document flow (full width
+ * of the controls row), pushing the map and legend down instead of
+ * overlaying them.
  *
  * Edits are kept as a local string draft so intermediate/invalid typing is
  * never sent upstream: each change is validated with
  * `validateObservatoryFilters` and only valid results are emitted via
- * `onChange` (the screen debounces the actual request). The near-me cell
- * (`h3`) is owned by the screen and preserved verbatim here. External filter
- * changes (e.g. near-me setting `h3`/`k`) re-sync the draft, while the
- * panel's own emissions echoing back do not — so in-progress typing such as
- * the pt-BR comma decimal is never rewritten mid-keystroke. The ring size
- * only applies to the near-me cell, so its select stays disabled until a
- * cell is set.
+ * `onChange` (the screen debounces the actual request). External filter
+ * changes re-sync the draft, while the panel's own emissions echoing back
+ * do not — so in-progress typing such as the pt-BR comma decimal is never
+ * rewritten mid-keystroke. "Perto de mim" only centers the map and is not
+ * a filter, so this panel never emits `h3`/`k`.
  */
 export function FilterPanel({
   filters,
@@ -123,7 +114,6 @@ export function FilterPanel({
   const [error, setError] = useState<string | null>(null);
   const baseId = useId();
   const panelId = `${baseId}-panel`;
-  const kHintId = `${baseId}-k-hint`;
   const lastEmittedRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -137,7 +127,7 @@ export function FilterPanel({
   const updateDraft = (patch: Partial<FilterDraft>) => {
     const nextDraft = { ...draft, ...patch };
     setDraft(nextDraft);
-    const candidate = buildFilters(nextDraft, filters.h3);
+    const candidate = buildFilters(nextDraft);
     const validationError = validateObservatoryFilters(candidate);
     setError(validationError);
     if (validationError === null) {
@@ -149,7 +139,7 @@ export function FilterPanel({
   const handleClear = () => {
     setDraft(EMPTY_DRAFT);
     setError(null);
-    const cleared: ObservatoryFilters = { h3: filters.h3, k: DEFAULT_RING };
+    const cleared: ObservatoryFilters = {};
     lastEmittedRef.current = JSON.stringify(cleared);
     onChange(cleared);
     // The Indicador picker lives in this panel, so clearing must also reset
@@ -265,29 +255,6 @@ export function FilterPanel({
             />
           </FilterField>
 
-          <FilterField
-            id={`${baseId}-k`}
-            label="Raio de busca"
-            hint="Vale apenas para a célula de “Perto de mim”."
-            hintId={kHintId}
-          >
-            <select
-              id={`${baseId}-k`}
-              value={draft.k}
-              disabled={disabled || filters.h3 === undefined}
-              aria-describedby={kHintId}
-              onChange={(event) =>
-                updateDraft({ k: Number(event.target.value) })
-              }
-              className={inputClassName}
-            >
-              {RING_OPTIONS.map((ring) => (
-                <option key={ring} value={ring}>
-                  {ring}
-                </option>
-              ))}
-            </select>
-          </FilterField>
         </div>
 
         {error ? (
