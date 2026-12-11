@@ -9,7 +9,10 @@ import {
   cellFromLatLng,
   centerForCell,
   colorForMetricValue,
+  fillForCell,
   getMetricRange,
+  metricBands,
+  phLevelForValue,
   isValidObservatoryCell,
   parseFallbackCoordinates,
   resolveFallbackCell,
@@ -156,6 +159,70 @@ describe('metric scale', () => {
 
   it('exposes the five documented map-scale colors', () => {
     expect(MAP_SCALE_HEX).toEqual(['#B3261E', '#D9772B', '#E0B93F', '#8CB05A', '#2F6B4F']);
+  });
+});
+
+describe('pH levels (fixed classes)', () => {
+  it('classifies ideal, moderate and critical pH by fixed bounds', () => {
+    expect(phLevelForValue(4.9)).toBe('critical');
+    expect(phLevelForValue(5)).toBe('moderate');
+    expect(phLevelForValue(5.4)).toBe('moderate');
+    expect(phLevelForValue(5.5)).toBe('ideal');
+    expect(phLevelForValue(6.5)).toBe('ideal');
+    expect(phLevelForValue(6.6)).toBe('moderate');
+    expect(phLevelForValue(7)).toBe('moderate');
+    expect(phLevelForValue(7.1)).toBe('critical');
+  });
+
+  it('treats a non-finite pH as moderate', () => {
+    expect(phLevelForValue(Number.NaN)).toBe('moderate');
+  });
+
+  it('fills pH cells by fixed class, ignoring the relative range', () => {
+    const range = [cell(4), cell(9)];
+
+    expect(fillForCell(cell(6), range, 'ph')).toBe(MAP_SCALE_HEX[4]);
+    expect(fillForCell(cell(4.5), range, 'ph')).toBe(MAP_SCALE_HEX[0]);
+    expect(fillForCell(cell(9), range, 'ph')).toBe(MAP_SCALE_HEX[0]);
+    expect(fillForCell(cell(5.2), range, 'ph')).toBe(MAP_SCALE_HEX[2]);
+    expect(fillForCell(cell(6.8), range, 'ph')).toBe(MAP_SCALE_HEX[2]);
+  });
+
+  it('keeps the relative fill for non-pH metrics', () => {
+    const averages = (calcium: number): ObservatoryCell['averages'] => ({
+      ph: 6,
+      aluminum: 1,
+      calcium,
+      magnesium: 3,
+      potassium: 4,
+      phosphorus: 5,
+    });
+    const lo = cell(6, { averages: averages(2) });
+    const hi = cell(6, { averages: averages(10) });
+    const range = [lo, hi];
+
+    expect(fillForCell(lo, range, 'calcium')).toBe(MAP_SCALE_HEX[0]);
+    expect(fillForCell(hi, range, 'calcium')).toBe(MAP_SCALE_HEX[4]);
+  });
+});
+
+describe('metric bands', () => {
+  it('splits the relative range into five labeled bands', () => {
+    const bands = metricBands([cell(4), cell(9)], 'ph');
+
+    expect(bands).toHaveLength(5);
+    expect(bands?.[0]).toEqual({ min: 4, max: 5, hex: MAP_SCALE_HEX[0] });
+    expect(bands?.[4]).toEqual({ min: 8, max: 9, hex: MAP_SCALE_HEX[4] });
+  });
+
+  it('collapses a degenerate range into the single middle band', () => {
+    expect(metricBands([cell(6)], 'ph')).toEqual([
+      { min: 6, max: 6, hex: MAP_SCALE_HEX[2] },
+    ]);
+  });
+
+  it('returns null when there are no cells', () => {
+    expect(metricBands([], 'ph')).toBeNull();
   });
 });
 
