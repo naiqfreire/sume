@@ -89,13 +89,16 @@ describe('ObservatoryScreen', () => {
     expect(screen.getByTestId('map').getAttribute('data-metric')).toBe('ph');
   });
 
-  it('sizes the map so the legend clears the fixed bottom navigation', async () => {
+  it('sizes the map and contains Leaflet stacking below the fixed bottom navigation', async () => {
     const getCells = vi.fn<GetCells>().mockResolvedValue({ cells: [] });
     const { renderMap } = setup(getCells);
 
     await screen.findByText('Nenhuma célula encontrada');
 
     expect(lastMapProps(renderMap).className).toContain('h-[50dvh]');
+    expect(lastMapProps(renderMap).className).toContain('relative');
+    expect(lastMapProps(renderMap).className).toContain('isolate');
+    expect(lastMapProps(renderMap).className).toContain('z-0');
   });
 
   it('shows the empty state when no cell matches', async () => {

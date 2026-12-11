@@ -189,12 +189,13 @@ export function ObservatoryScreen({
         </div>
       ) : null}
 
-      <div className="relative">
+      <div className="relative isolate z-0">
         {renderMap({
           cells,
           metric,
           centerH3,
-          className: 'h-[50dvh] min-h-[320px] w-full rounded-card',
+          className:
+            'relative isolate z-0 h-[50dvh] min-h-[320px] w-full rounded-card',
         })}
         {loading ? <LoadingChip /> : null}
       </div>
