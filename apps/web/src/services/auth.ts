@@ -1,10 +1,13 @@
 import type { Role } from '@/lib/auth/roles';
 import { ApiClient } from './api-client';
+import { resolveApiBaseUrl } from './api-url';
 
 export const SESSION_EXPIRED_EVENT = 'sume:session-expired';
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1';
+export const API_BASE_URL = resolveApiBaseUrl(
+  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1',
+  typeof window !== 'undefined' ? window.location.hostname : undefined,
+);
 
 export interface AuthUser {
   id: string;
