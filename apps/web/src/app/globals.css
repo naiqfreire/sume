@@ -6,18 +6,34 @@
  * never hard-code a hex value outside this block.
  */
 @theme static {
-  --color-bg: #f6f4ee;
-  --color-surface: #ffffff;
-  --color-surface-alt: #ece7da;
-  --color-border: #d6d0c0;
+  /* Brand palette (forest / sand / earth / sage / ink). Semantic tokens below
+   * map onto it; --color-surface-alt is the one derived shade (darker sand
+   * for hover fills). Status colors and the map scale are unchanged. */
+  --color-forest: #2e3a1c;
+  --color-forest-hex: #364421;
+  --color-forest-dark: #283318;
+  --color-sand: #f2e5c8;
+  --color-sand-light: #f7f4ec;
+  --color-sand-border: #d8d3c8;
+  --color-earth: #6b4c42;
+  --color-earth-hover: #593e35;
+  --color-sage: #9bb287;
+  --color-sage-hover: #89a174;
+  --color-sage-ink: #1e2912;
+  --color-ink: #1f2419;
+
+  --color-bg: #f7f4ec;
+  --color-surface: #f2e5c8;
+  --color-surface-alt: #e8dcbe;
+  --color-border: #d8d3c8;
   /* Alias so `border-default` reads naturally; same value as --color-border. */
-  --color-default: #d6d0c0;
-  --color-text: #1e2a24;
-  --color-muted: #5c6b62;
-  --color-primary: #2f6b4f;
-  --color-primary-strong: #24543e;
-  --color-on-primary: #ffffff;
-  --color-accent: #b86b2e;
+  --color-default: #d8d3c8;
+  --color-text: #1f2419;
+  --color-muted: #8a847a;
+  --color-primary: #6b4c42;
+  --color-primary-strong: #593e35;
+  --color-on-primary: #f7f4ec;
+  --color-accent: #9bb287;
   --color-success: #2e7d32;
   --color-warning: #a15c00;
   --color-danger: #b3261e;
@@ -41,6 +57,13 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+  }
+
+  /* Clickable controls advertise a pointer; disabled ones keep not-allowed. */
+  button:not(:disabled),
+  select:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
   }
 
   body {
