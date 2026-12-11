@@ -1,6 +1,7 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
+import { syncEngine } from '@/lib/sync/engine';
 
 function subscribeToNetwork(onChange: () => void): () => void {
   window.addEventListener('online', onChange);
@@ -26,6 +27,15 @@ export function useOnlineStatus(): boolean {
 
 export function OfflineBanner() {
   const online = useOnlineStatus();
+
+  useEffect(() => {
+    const handleOnline = () => {
+      void syncEngine.syncNow().catch(() => undefined);
+    };
+
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, []);
 
   if (online) return null;
 
