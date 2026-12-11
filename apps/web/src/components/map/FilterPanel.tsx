@@ -152,6 +152,10 @@ export function FilterPanel({
     const cleared: ObservatoryFilters = { h3: filters.h3, k: DEFAULT_RING };
     lastEmittedRef.current = JSON.stringify(cleared);
     onChange(cleared);
+    // The Indicador picker lives in this panel, so clearing must also reset
+    // the map coloring to the default pH metric — otherwise only-metric
+    // filters appear to survive "Limpar filtros".
+    onMetricChange?.('ph');
   };
 
   const close = () => onOpenChange(false);

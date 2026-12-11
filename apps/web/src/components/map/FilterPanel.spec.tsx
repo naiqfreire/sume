@@ -215,6 +215,24 @@ describe('FilterPanel', () => {
     expect(emitted.from).toBeUndefined();
   });
 
+  it('resets the indicator to pH when clearing filters', () => {
+    const onMetricChange = vi.fn<(metric: ObservatoryMetric) => void>();
+    render(
+      <FilterPanel
+        filters={{ phMin: 5 }}
+        onChange={vi.fn()}
+        open
+        onOpenChange={vi.fn()}
+        metric="calcium"
+        onMetricChange={onMetricChange}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+
+    expect(onMetricChange).toHaveBeenCalledWith('ph');
+  });
+
   it('opens and closes the mobile sheet through the trigger', () => {
     const { onOpenChange } = setup({}, false);
 
