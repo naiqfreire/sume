@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Sumé">
-  <rect width="64" height="64" rx="12" fill="#2F6B4F" />
-  <path d="M32 10 50 20.5v23L32 54 14 43.5v-23L32 10Z" fill="#F6F4EE" />
-  <path d="M32 20 42.5 26v12L32 44l-10.5-6V26L32 20Z" fill="#2F6B4F" />
+  <rect width="64" height="64" rx="12" fill="#6B4C42" />
+  <path d="M32 10 50 20.5v23L32 54 14 43.5v-23L32 10Z" fill="#F7F4EC" />
+  <path d="M32 20 42.5 26v12L32 44l-10.5-6V26L32 20Z" fill="#6B4C42" />
 </svg>
