@@ -5,6 +5,7 @@ import {
   type AuditDecision,
   type SampleStatus,
 } from '@/lib/audit/labels';
+import type { SamplePayload } from '@/lib/validation/sample';
 import type { ApiClient } from './api-client';
 import { apiClient } from './auth';
 
@@ -64,8 +65,22 @@ function toAuditSample(raw: RawAuditSample): AuditSample {
   };
 }
 
-export class SamplesService {
+export interface BatchIngestResult {
+  received: number;
+  created: number;
+  skipped: number;
+}
+
+export interface SamplesBatchApi {
+  ingestBatch(samples: SamplePayload[]): Promise<BatchIngestResult>;
+}
+
+export class SamplesService implements SamplesBatchApi {
   constructor(private readonly client: ApiClient) {}
+
+  async ingestBatch(samples: SamplePayload[]): Promise<BatchIngestResult> {
+    return this.client.post<BatchIngestResult>('/samples/batch', { samples });
+  }
 
   async listByStatus(status: SampleStatus): Promise<AuditSample[]> {
     const payload = await this.client.get<RawAuditSample[] | unknown>(
