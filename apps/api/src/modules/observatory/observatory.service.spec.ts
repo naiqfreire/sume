@@ -237,6 +237,30 @@ describe('ObservatoryService', () => {
     expect(prisma.soilSample.groupBy).not.toHaveBeenCalled();
   });
 
+  it('composes ring, pH range and date bounds in a single query', async () => {
+    const prisma = prismaMock();
+    prisma.soilSample.groupBy.mockResolvedValue([]);
+
+    await makeService(prisma).findCells({
+      h3: CELL,
+      k: 1,
+      phMin: 5.5,
+      phMax: 7,
+      from: '2026-12-01',
+      to: '2026-12-10',
+    });
+
+    expect(callArgs(prisma).where).toEqual({
+      status: SampleStatus.APPROVED,
+      h3Index: { in: gridDisk(CELL, 1) },
+      ph: { gte: 5.5, lte: 7 },
+      collectedAt: {
+        gte: new Date('2026-12-01T00:00:00.000Z'),
+        lt: new Date('2026-12-11T00:00:00.000Z'),
+      },
+    });
+  });
+
   it('never returns coordinates in the mapped cells', async () => {
     const prisma = prismaMock();
     prisma.soilSample.groupBy.mockResolvedValue([groupRow()]);
