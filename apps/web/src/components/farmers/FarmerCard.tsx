@@ -18,7 +18,7 @@ export function FarmerCard({ farmer }: FarmerCardProps) {
           <p className="truncate text-sm text-muted">{farmer.propertyName}</p>
         </div>
         <Link
-          href={`/produtores/${farmer.id}`}
+          href={`/farmers/${farmer.id}`}
           className="inline-flex min-h-11 shrink-0 items-center rounded-card px-3 text-sm font-semibold text-primary hover:bg-surface-alt"
         >
           Editar
