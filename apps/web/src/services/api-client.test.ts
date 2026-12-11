@@ -168,6 +168,59 @@ describe('ApiClient', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('times out a hanging request instead of waiting forever', async () => {
+    vi.useFakeTimers();
+    try {
+      const hangingFetch = vi.fn<typeof fetch>(
+        (_url, init) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              reject(new DOMException('Aborted', 'AbortError'));
+            });
+          }),
+      );
+      const client = new ApiClient({
+        baseUrl: BASE_URL,
+        fetchImpl: hangingFetch,
+        requestTimeoutMs: 1000,
+      });
+
+      const pending = client.get('/observatory/h3');
+      const expectation = expect(pending).rejects.toMatchObject({
+        status: 0,
+      });
+
+      await vi.advanceTimersByTimeAsync(1000);
+      await expectation;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('still propagates a caller abort as AbortError', async () => {
+    const hangingFetch = vi.fn<typeof fetch>(
+      (_url, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('Aborted', 'AbortError'));
+          });
+        }),
+    );
+    const client = new ApiClient({
+      baseUrl: BASE_URL,
+      fetchImpl: hangingFetch,
+      requestTimeoutMs: 60_000,
+    });
+    const controller = new AbortController();
+
+    const pending = client.get('/observatory/h3', {
+      signal: controller.signal,
+    });
+    controller.abort();
+
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
   it('rejects an unsupported HTTP method at runtime', async () => {
     const fetchMock = createFetch(jsonResponse({ ok: true }));
     const client = new ApiClient({ baseUrl: BASE_URL, fetchImpl: fetchMock });

@@ -106,7 +106,16 @@ export interface ApiClientOptions {
   baseUrl: string;
   fetchImpl?: typeof fetch;
   onUnauthorized?: () => void;
+  /**
+   * Abort requests that take longer than this. Without a bound, a hanging
+   * connection (slow LAN, black-holed host, stuck dev server) leaves every
+   * caller pending forever — session restore stuck on "loading" (no
+   * "Entrar" button) and the observatory map loading indefinitely.
+   */
+  requestTimeoutMs?: number;
 }
+
+export const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
 
 type TokenListener = (token: string | null) => void;
 
@@ -127,6 +136,7 @@ export class ApiClient {
   private readonly baseUrl: string;
   private readonly fetchImpl: typeof fetch;
   private readonly onUnauthorized: (() => void) | undefined;
+  private readonly requestTimeoutMs: number;
   private readonly tokenListeners = new Set<TokenListener>();
   private accessToken: string | null = null;
   private refreshInFlight: Promise<string | null> | null = null;
@@ -135,6 +145,8 @@ export class ApiClient {
     this.baseUrl = options.baseUrl.replace(/\/+$/, '');
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
     this.onUnauthorized = options.onUnauthorized;
+    this.requestTimeoutMs =
+      options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
   }
 
   getAccessToken(): string | null {
@@ -224,6 +236,30 @@ export class ApiClient {
       headers.Authorization = `Bearer ${token}`;
     }
 
+    const callerSignal = options.signal;
+    if (callerSignal?.aborted) {
+      throw callerSignal.reason ??
+        new DOMException('Aborted', 'AbortError');
+    }
+
+    // Bound every request with our own controller: caller aborts are
+    // forwarded, and the timeout aborts only this request. A timeout is a
+    // network failure (status 0), while a caller abort stays an AbortError
+    // so callers can keep ignoring their own cancellations.
+    const controller = new AbortController();
+    let timedOut = false;
+    const onCallerAbort = () => {
+      controller.abort(callerSignal?.reason);
+    };
+    callerSignal?.addEventListener('abort', onCallerAbort, { once: true });
+    const timeoutTimer =
+      Number.isFinite(this.requestTimeoutMs) && this.requestTimeoutMs > 0
+        ? setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+          }, this.requestTimeoutMs)
+        : undefined;
+
     try {
       return await this.fetchImpl(`${this.baseUrl}${path}`, {
         method: options.method ?? 'GET',
@@ -231,11 +267,19 @@ export class ApiClient {
         credentials: 'include',
         body:
           options.body === undefined ? undefined : JSON.stringify(options.body),
-        signal: options.signal,
+        signal: controller.signal,
       });
     } catch (error) {
+      if (timedOut) {
+        throw new ApiError(0, NETWORK_MESSAGE, error);
+      }
       if (isAbortError(error)) throw error;
       throw new ApiError(0, NETWORK_MESSAGE, error);
+    } finally {
+      if (timeoutTimer !== undefined) {
+        clearTimeout(timeoutTimer);
+      }
+      callerSignal?.removeEventListener('abort', onCallerAbort);
     }
   }
 
