@@ -19,49 +19,63 @@ export interface AuditReviewProps {
 
 type ReviewState = 'loading' | 'ready' | 'not-found' | 'error' | 'forbidden';
 
+interface ReviewSnapshot {
+  key: string;
+  state: Exclude<ReviewState, 'loading'>;
+  error: string | null;
+}
+
 export function AuditReview({ sampleId }: AuditReviewProps) {
   const [sample, setSample] = useState<AuditSample | null>(null);
-  const [state, setState] = useState<ReviewState>('loading');
-  const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [snapshot, setSnapshot] = useState<ReviewSnapshot | null>(null);
+
+  const requestKey = `${sampleId}:${reloadKey}`;
+  const current =
+    snapshot !== null && snapshot.key === requestKey ? snapshot : null;
+  const state: ReviewState = current?.state ?? 'loading';
+  const error = current?.error ?? null;
 
   useEffect(() => {
     let active = true;
-
-    setState('loading');
-    setError(null);
 
     samplesService
       .getById(sampleId)
       .then((found) => {
         if (!active) return;
+
         if (found === null) {
           setSample(null);
-          setState('not-found');
+          setSnapshot({ key: requestKey, state: 'not-found', error: null });
           return;
         }
+
         setSample(found);
-        setState('ready');
+        setSnapshot({ key: requestKey, state: 'ready', error: null });
       })
       .catch((caught: unknown) => {
         if (!active) return;
+
         if (caught instanceof ApiError && caught.status === 403) {
-          setState('forbidden');
+          setSnapshot({ key: requestKey, state: 'forbidden', error: null });
           return;
         }
-        setError(
-          caught instanceof ApiError
-            ? caught.message
-            : 'Não foi possível carregar a amostra.',
-        );
-        setState('error');
+
+        setSnapshot({
+          key: requestKey,
+          state: 'error',
+          error:
+            caught instanceof ApiError
+              ? caught.message
+              : 'Não foi possível carregar a amostra.',
+        });
       });
 
     return () => {
       active = false;
     };
-  }, [sampleId, reloadKey]);
+  }, [sampleId, requestKey]);
 
   const handleConflict = () => {
     setConflict(true);

@@ -25,6 +25,13 @@ import { StatusBadge } from './StatusBadge';
 
 type QueueState = 'loading' | 'ready' | 'error' | 'forbidden';
 
+interface QueueSnapshot {
+  key: string;
+  state: Exclude<QueueState, 'loading'>;
+  samples: AuditSample[];
+  error: string | null;
+}
+
 const EMPTY_TITLES: Record<SampleStatus, string> = {
   PENDING_VALIDATION: 'Nenhuma amostra pendente',
   APPROVED: 'Nenhuma amostra aprovada',
@@ -40,43 +47,58 @@ const EMPTY_DESCRIPTIONS: Record<SampleStatus, string> = {
 
 export function AuditQueue() {
   const [status, setStatus] = useState<SampleStatus>('PENDING_VALIDATION');
-  const [samples, setSamples] = useState<AuditSample[]>([]);
-  const [state, setState] = useState<QueueState>('loading');
-  const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [snapshot, setSnapshot] = useState<QueueSnapshot | null>(null);
+
+  const requestKey = `${status}:${reloadKey}`;
+  const current =
+    snapshot !== null && snapshot.key === requestKey ? snapshot : null;
+  const state: QueueState = current?.state ?? 'loading';
+  const samples = current?.samples ?? [];
+  const error = current?.error ?? null;
 
   useEffect(() => {
     let active = true;
-
-    setState('loading');
-    setError(null);
 
     samplesService
       .listByStatus(status)
       .then((result) => {
         if (!active) return;
-        setSamples(result);
-        setState('ready');
+        setSnapshot({
+          key: requestKey,
+          state: 'ready',
+          samples: result,
+          error: null,
+        });
       })
       .catch((caught: unknown) => {
         if (!active) return;
-        setSamples([]);
+
         if (caught instanceof ApiError && caught.status === 403) {
-          setState('forbidden');
+          setSnapshot({
+            key: requestKey,
+            state: 'forbidden',
+            samples: [],
+            error: null,
+          });
           return;
         }
-        setError(
-          caught instanceof ApiError
-            ? caught.message
-            : 'Não foi possível carregar a fila de auditoria.',
-        );
-        setState('error');
+
+        setSnapshot({
+          key: requestKey,
+          state: 'error',
+          samples: [],
+          error:
+            caught instanceof ApiError
+              ? caught.message
+              : 'Não foi possível carregar a fila de auditoria.',
+        });
       });
 
     return () => {
       active = false;
     };
-  }, [status, reloadKey]);
+  }, [status, requestKey]);
 
   return (
     <div className="flex flex-col gap-4">
