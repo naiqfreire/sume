@@ -146,6 +146,26 @@ describe('FilterPanel', () => {
     expect(form?.className).not.toContain('md:static');
   });
 
+  it('expands in flow when open instead of overlaying the map', () => {
+    const { container } = render(
+      <FilterPanel
+        filters={{}}
+        onChange={vi.fn()}
+        open
+        onOpenChange={vi.fn()}
+      />,
+    );
+
+    const form = container.querySelector('form');
+    expect(form?.className).toContain('static');
+    expect(form?.className).toContain('basis-full');
+    expect(form?.className).not.toContain('fixed');
+    expect(form?.className).not.toContain('inset-x-0');
+    expect(form?.className).not.toContain('bottom-0');
+    expect(form?.className).not.toContain('z-40');
+    expect(screen.queryByRole('button', { name: 'Fechar filtros' })).toBeNull();
+  });
+
   it('preserves the near-me cell when other filters change', () => {
     const { onChange } = setup({ h3: CELL, k: 2 });
 

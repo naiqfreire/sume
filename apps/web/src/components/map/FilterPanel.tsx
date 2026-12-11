@@ -95,8 +95,9 @@ function FilterField({
 /**
  * Observatory filters (FR05): indicator, pH range, sampling date bounds and
  * the near-me ring size. The panel stays collapsed behind the "Filtros"
- * trigger at every breakpoint: a bottom sheet on mobile, a static card on
- * `md:` and above.
+ * trigger at every breakpoint. When opened it expands in normal document
+ * flow (full width of the controls row), pushing the map and legend down
+ * instead of overlaying them.
  *
  * Edits are kept as a local string draft so intermediate/invalid typing is
  * never sent upstream: each change is validated with
@@ -156,7 +157,7 @@ export function FilterPanel({
   const close = () => onOpenChange(false);
 
   return (
-    <div className="min-w-0 flex-1">
+    <div className="contents">
       <button
         type="button"
         onClick={() => onOpenChange(!open)}
@@ -180,15 +181,6 @@ export function FilterPanel({
         Filtros
       </button>
 
-      {open ? (
-        <button
-          type="button"
-          aria-label="Fechar filtros"
-          onClick={close}
-          className="fixed inset-0 z-30 bg-text/40 md:hidden"
-        />
-      ) : null}
-
       <form
         id={panelId}
         aria-label="Filtros do observatório"
@@ -196,7 +188,7 @@ export function FilterPanel({
         className={[
           'bg-surface p-4',
           open
-            ? 'pb-safe fixed inset-x-0 bottom-0 z-40 max-h-[85dvh] overflow-y-auto rounded-t-card shadow-lg md:static md:z-auto md:max-h-none md:overflow-visible md:rounded-card md:border md:border-default md:shadow-sm'
+            ? 'static basis-full rounded-card border border-default shadow-sm'
             : 'hidden',
         ].join(' ')}
       >
