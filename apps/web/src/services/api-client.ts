@@ -41,6 +41,35 @@ const KNOWN_MESSAGES: Record<string, string> = {
 const NETWORK_MESSAGE =
   'Não foi possível conectar ao servidor. Verifique sua conexão.';
 
+const ALLOWED_METHODS: readonly string[] = [
+  'GET',
+  'POST',
+  'PATCH',
+  'PUT',
+  'DELETE',
+];
+const BODYLESS_METHODS = new Set<string>(['GET', 'DELETE']);
+
+/**
+ * Guards runtime misuse the type system cannot catch (JS callers, casts):
+ * an unsupported verb or a body on GET/DELETE must fail before any network
+ * call, so credentials or payloads never reach the wire by accident.
+ */
+function assertValidRequest(
+  method: ApiRequestOptions['method'],
+  body: unknown,
+): void {
+  const resolved = method ?? 'GET';
+
+  if (!ALLOWED_METHODS.includes(resolved)) {
+    throw new TypeError(`Unsupported HTTP method: ${resolved}.`);
+  }
+
+  if (BODYLESS_METHODS.has(resolved) && body !== undefined) {
+    throw new TypeError(`${resolved} requests must not send a body.`);
+  }
+}
+
 export function normalizeApiMessage(
   message: string | string[] | undefined,
   status?: number,
@@ -182,6 +211,8 @@ export class ApiClient {
     path: string,
     options: ApiRequestOptions,
   ): Promise<Response> {
+    assertValidRequest(options.method, options.body);
+
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (options.body !== undefined) {
       headers['Content-Type'] = 'application/json';
