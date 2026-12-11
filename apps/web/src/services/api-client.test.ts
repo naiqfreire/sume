@@ -135,4 +135,46 @@ describe('ApiClient', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(onUnauthorized).not.toHaveBeenCalled();
   });
+
+  it('keeps the bearer token off auth endpoints', async () => {
+    const fetchMock = createFetch(jsonResponse({ accessToken: 'novo' }));
+    const client = new ApiClient({ baseUrl: BASE_URL, fetchImpl: fetchMock });
+    client.setAccessToken('token-secreto');
+
+    await client.post('/auth/refresh', undefined, { skipAuth: true });
+
+    const init = fetchMock.mock.calls[0]?.[1];
+    expect(init?.headers).not.toHaveProperty('Authorization');
+    expect(init?.credentials).toBe('include');
+  });
+
+  it('rejects a body sent with GET instead of leaking it to the server', async () => {
+    const fetchMock = createFetch(jsonResponse({ ok: true }));
+    const client = new ApiClient({ baseUrl: BASE_URL, fetchImpl: fetchMock });
+
+    await expect(
+      client.request('/farmers', { method: 'GET', body: { taxId: '123' } }),
+    ).rejects.toThrow(TypeError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects a body sent with DELETE', async () => {
+    const fetchMock = createFetch(jsonResponse({ ok: true }));
+    const client = new ApiClient({ baseUrl: BASE_URL, fetchImpl: fetchMock });
+
+    await expect(
+      client.request('/farmers/1', { method: 'DELETE', body: { id: '1' } }),
+    ).rejects.toThrow(TypeError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects an unsupported HTTP method at runtime', async () => {
+    const fetchMock = createFetch(jsonResponse({ ok: true }));
+    const client = new ApiClient({ baseUrl: BASE_URL, fetchImpl: fetchMock });
+
+    await expect(
+      client.request('/farmers', { method: 'TRACE' as 'GET' }),
+    ).rejects.toThrow(TypeError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
