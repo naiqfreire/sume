@@ -11,8 +11,8 @@ import {
   type ObservatoryMetric,
 } from '../../lib/h3/observatory';
 
-/** Mirrors the `--color-primary` design token (polygon stroke). */
-const PRIMARY_STROKE = '#2F6B4F';
+/** Mirrors the `--color-primary` design token (earth; polygon stroke). */
+const PRIMARY_STROKE = '#6B4C42';
 const FILL_OPACITY = 0.55;
 const STROKE_WEIGHT = 1;
 
@@ -36,10 +36,11 @@ function tooltipForCell(cell: ObservatoryCell): string {
 
 /**
  * Synchronizes H3 cell polygons on a Leaflet map instance. Each cell is
- * drawn as a hexagon (never a point/marker) colored by the selected metric
- * on the dynamic five-step scale; the tooltip shows the sample count and
- * the cell averages in pt-BR. Only numbers and fixed labels reach the
- * tooltip HTML — no user-supplied markup.
+ * drawn as a hexagon (never a point/marker) colored by the selected metric:
+ * fixed pH acidity classes for pH, the dynamic five-step scale otherwise
+ * (see `fillForCell`); the tooltip shows the sample count and the cell
+ * averages in pt-BR. Only numbers and fixed labels reach the tooltip HTML —
+ * no user-supplied markup.
  */
 export function H3Layer({ map, cells, metric }: H3LayerProps) {
   const groupRef = useRef<L.LayerGroup | null>(null);
