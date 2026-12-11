@@ -1,10 +1,16 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/services/api-client';
 import { samplesService } from '@/services/samples';
 import type { AuditSample } from '@/services/samples';
 import { AuditQueue } from './AuditQueue';
+
+const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace, push: vi.fn() }),
+}));
 
 vi.mock('@/services/samples', () => ({
   SAMPLES_PAGE_LIMIT: 100,
@@ -27,6 +33,8 @@ function sample(overrides: Partial<AuditSample> = {}): AuditSample {
     magnesium: 0.9,
     potassium: 0.4,
     phosphorus: 12.5,
+    latitude: -6.0674,
+    longitude: -49.9021,
     h3Index: '87a8c1a0dffffff',
     status: 'PENDING_VALIDATION',
     collectedAt: '2026-12-10T17:30:00.000Z',
@@ -40,6 +48,7 @@ function sample(overrides: Partial<AuditSample> = {}): AuditSample {
 
 beforeEach(() => {
   listByStatus.mockReset();
+  replace.mockReset();
 });
 
 describe('AuditQueue', () => {
@@ -56,7 +65,7 @@ describe('AuditQueue', () => {
     );
 
     const link = await screen.findByRole('link', { name: /amostra/i });
-    expect(link).toHaveAttribute('href', '/auditoria/sample-1');
+    expect(link).toHaveAttribute('href', '/audit/sample-1');
 
     const row = within(await screen.findByRole('listitem'));
     expect(row.getByText('Pendente')).toBeInTheDocument();
@@ -117,6 +126,74 @@ describe('AuditQueue', () => {
 
     expect(await screen.findByRole('link', { name: /amostra/i })).toBeInTheDocument();
     expect(listByStatus).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the approval feedback and clears the feedback param', async () => {
+    listByStatus.mockResolvedValue([]);
+
+    render(<AuditQueue feedback="approved" />);
+
+    expect(
+      await screen.findByText('Amostra aprovada com sucesso.'),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/audit'));
+  });
+
+  it('floats the approval feedback and dismisses it after two seconds', async () => {
+    vi.useFakeTimers();
+    try {
+      listByStatus.mockResolvedValue([]);
+
+      render(<AuditQueue feedback="approved" />);
+
+      const feedback = screen.getByText('Amostra aprovada com sucesso.')
+        .parentElement as HTMLElement;
+      expect(feedback.className).toContain('fixed');
+      expect(feedback.className).toContain('z-50');
+      expect(feedback.className).toContain('pointer-events-none');
+      // Solid white box with black text (never the translucent tint); the
+      // status color lives on the icon only.
+      expect(feedback.className).toContain('bg-white');
+      expect(feedback.className).toContain('text-black');
+      expect(feedback.className).not.toContain('bg-success/10');
+      expect(feedback.className).not.toContain('text-success');
+      expect(feedback.querySelector('svg')?.getAttribute('class')).toContain(
+        'text-success',
+      );
+
+      act(() => {
+        vi.advanceTimersByTime(1999);
+      });
+      expect(
+        screen.getByText('Amostra aprovada com sucesso.'),
+      ).toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(
+        screen.queryByText('Amostra aprovada com sucesso.'),
+      ).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows the rejection feedback and clears the feedback param', async () => {
+    listByStatus.mockResolvedValue([]);
+
+    render(<AuditQueue feedback="rejected" />);
+
+    const message = await screen.findByText('Amostra rejeitada.');
+    expect(message).toBeInTheDocument();
+    const feedback = message.parentElement as HTMLElement;
+    expect(feedback.className).toContain('bg-white');
+    expect(feedback.className).toContain('text-black');
+    expect(feedback.className).not.toContain('bg-danger/10');
+    expect(feedback.querySelector('svg')?.getAttribute('class')).toContain(
+      'text-danger',
+    );
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/audit'));
   });
 
   it('warns when the API page window filled up', async () => {

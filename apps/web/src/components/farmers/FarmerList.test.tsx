@@ -59,7 +59,7 @@ describe('FarmerList', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Cadastrar produtor' }),
-    ).toHaveAttribute('href', '/produtores/novo');
+    ).toHaveAttribute('href', '/farmers/new');
   });
 
   it('renders one card per farmer', () => {

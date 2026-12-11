@@ -74,7 +74,7 @@ export function FarmerList({
         description="Cadastre o primeiro produtor para vincular as amostras de solo ao longo do acompanhamento."
         action={
           <Link
-            href="/produtores/novo"
+            href="/farmers/new"
             className="mt-2 inline-flex min-h-12 items-center justify-center rounded-card bg-primary px-5 text-base font-semibold text-on-primary hover:bg-primary-strong"
           >
             Cadastrar produtor

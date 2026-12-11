@@ -6,6 +6,12 @@ import { samplesService } from '@/services/samples';
 import type { AuditSample } from '@/services/samples';
 import { AuditReview } from './AuditReview';
 
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push, replace: vi.fn() }),
+}));
+
 vi.mock('@/services/samples', () => ({
   SAMPLES_PAGE_LIMIT: 100,
   samplesService: {
@@ -28,6 +34,8 @@ function sample(overrides: Partial<AuditSample> = {}): AuditSample {
     magnesium: 0.9,
     potassium: 0.4,
     phosphorus: 12.5,
+    latitude: -6.0674,
+    longitude: -49.9021,
     h3Index: '87a8c1a0dffffff',
     status: 'PENDING_VALIDATION',
     collectedAt: '2026-12-10T17:30:00.000Z',
@@ -42,6 +50,7 @@ function sample(overrides: Partial<AuditSample> = {}): AuditSample {
 beforeEach(() => {
   getById.mockReset();
   audit.mockReset();
+  push.mockReset();
 });
 
 describe('AuditReview', () => {
@@ -54,11 +63,11 @@ describe('AuditReview', () => {
     expect(
       await screen.findByRole('heading', { name: 'Revisão da amostra' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('87a8c1a0dffffff')).toBeInTheDocument();
+    expect(screen.getByText('-6,0674, -49,9021')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Aprovar' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /voltar/i })).toHaveAttribute(
       'href',
-      '/auditoria',
+      '/audit',
     );
   });
 
@@ -126,21 +135,33 @@ describe('AuditReview', () => {
     ).toBeInTheDocument();
   });
 
-  it('updates the screen after a successful decision', async () => {
+  it('returns to the audit list with feedback after approval', async () => {
     const user = userEvent.setup();
-    const approved = sample({ status: 'APPROVED' });
     getById.mockResolvedValue(sample());
-    audit.mockResolvedValue(approved);
+    audit.mockResolvedValue(sample({ status: 'APPROVED' }));
 
     render(<AuditReview sampleId="sample-1" />);
 
     await user.click(await screen.findByRole('button', { name: 'Aprovar' }));
     await user.click(screen.getByRole('button', { name: 'Confirmar aprovação' }));
 
-    expect(
-      await screen.findByText(
-        'Esta amostra já foi revisada e não aceita nova decisão.',
-      ),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith('/audit?feedback=approved'),
+    );
+  });
+
+  it('returns to the audit list with feedback after rejection', async () => {
+    const user = userEvent.setup();
+    getById.mockResolvedValue(sample());
+    audit.mockResolvedValue(sample({ status: 'REJECTED' }));
+
+    render(<AuditReview sampleId="sample-1" />);
+
+    await user.click(await screen.findByRole('button', { name: 'Rejeitar' }));
+    await user.click(screen.getByRole('button', { name: 'Confirmar rejeição' }));
+
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith('/audit?feedback=rejected'),
+    );
   });
 });

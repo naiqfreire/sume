@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -45,10 +46,54 @@ const EMPTY_DESCRIPTIONS: Record<SampleStatus, string> = {
   REJECTED: 'Nenhuma amostra foi rejeitada até agora.',
 };
 
-export function AuditQueue() {
+export type AuditFeedback = 'approved' | 'rejected';
+
+export interface AuditQueueProps {
+  /** One-time decision feedback passed from the server page; null normally. */
+  feedback?: AuditFeedback | null;
+}
+
+const FEEDBACK_MESSAGES: Record<AuditFeedback, string> = {
+  approved: 'Amostra aprovada com sucesso.',
+  rejected: 'Amostra rejeitada.',
+};
+
+const FEEDBACK_BORDER_CLASSES: Record<AuditFeedback, string> = {
+  approved: 'border-success',
+  rejected: 'border-danger',
+};
+
+const FEEDBACK_ICON_CLASSES: Record<AuditFeedback, string> = {
+  approved: 'text-success',
+  rejected: 'text-danger',
+};
+
+/** How long the floating decision feedback stays in the viewport. */
+const FEEDBACK_DISMISS_MS = 2000;
+
+export function AuditQueue({ feedback: initialFeedback = null }: AuditQueueProps) {
+  const router = useRouter();
+  const replace = router.replace;
   const [status, setStatus] = useState<SampleStatus>('PENDING_VALIDATION');
   const [reloadKey, setReloadKey] = useState(0);
   const [snapshot, setSnapshot] = useState<QueueSnapshot | null>(null);
+  // Capture the mount-time feedback: clearing ?feedback= re-renders the page
+  // without it, but the floating box must survive for this mount only.
+  const [feedback, setFeedback] = useState<AuditFeedback | null>(initialFeedback);
+
+  useEffect(() => {
+    if (initialFeedback !== null) {
+      replace('/audit');
+    }
+  }, [initialFeedback, replace]);
+
+  useEffect(() => {
+    if (feedback === null) {
+      return undefined;
+    }
+    const timer = setTimeout(() => setFeedback(null), FEEDBACK_DISMISS_MS);
+    return () => clearTimeout(timer);
+  }, [feedback]);
 
   const requestKey = `${status}:${reloadKey}`;
   const current =
@@ -107,6 +152,34 @@ export function AuditQueue() {
         description="Revise as amostras de solo antes de publicá-las no observatório."
       />
 
+      {feedback !== null ? (
+        <p
+          role="status"
+          className={`pointer-events-none fixed inset-x-4 top-20 z-50 mx-auto flex w-full max-w-md items-center justify-center gap-2 rounded-card border bg-white px-4 py-3 text-center text-sm text-black shadow-lg ${FEEDBACK_BORDER_CLASSES[feedback]}`}
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={`h-5 w-5 shrink-0 ${FEEDBACK_ICON_CLASSES[feedback]}`}
+          >
+            {feedback === 'approved' ? (
+              <path d="M20 6 9 17l-5-5" />
+            ) : (
+              <>
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </>
+            )}
+          </svg>
+          <span>{FEEDBACK_MESSAGES[feedback]}</span>
+        </p>
+      ) : null}
+
       <Select
         label="Status"
         value={status}
@@ -154,7 +227,7 @@ export function AuditQueue() {
             {samples.map((sample) => (
               <li key={sample.id}>
                 <Link
-                  href={`/auditoria/${sample.id}`}
+                  href={`/audit/${sample.id}`}
                   aria-label={`Revisar amostra coletada em ${formatSampleDate(
                     sample.collectedAt,
                   )}`}

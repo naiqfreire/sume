@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   AUDIT_NOTE_MAX_LENGTH,
+  formatCoordinate,
+  formatCoordinates,
   formatMetric,
   formatSampleDate,
   isAuditDecision,
@@ -89,5 +91,11 @@ describe('formatting', () => {
     expect(formatMetric(5)).toBe('5,0');
     expect(formatMetric(6.85)).toBe('6,85');
     expect(formatMetric(Number.NaN)).toBe('—');
+  });
+
+  it('formats coordinates with four pt-BR decimal places', () => {
+    expect(formatCoordinate(-6.0674)).toBe('-6,0674');
+    expect(formatCoordinates(-6.0674, -49.9021)).toBe('-6,0674, -49,9021');
+    expect(formatCoordinate(Number.NaN)).toBe('—');
   });
 });

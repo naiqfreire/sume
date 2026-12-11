@@ -128,3 +128,17 @@ export function formatSampleDate(iso: string): string {
 export function formatMetric(value: number): string {
   return Number.isFinite(value) ? NUMBER_FORMATTER.format(value) : '—';
 }
+
+const COORDINATE_FORMATTER = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 4,
+  maximumFractionDigits: 4,
+});
+
+export function formatCoordinate(value: number): string {
+  return Number.isFinite(value) ? COORDINATE_FORMATTER.format(value) : '—';
+}
+
+/** "latitude, longitude" for the admin-only review screen (never public). */
+export function formatCoordinates(latitude: number, longitude: number): string {
+  return `${formatCoordinate(latitude)}, ${formatCoordinate(longitude)}`;
+}

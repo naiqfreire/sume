@@ -7,29 +7,29 @@ import {
 
 describe('role helpers', () => {
   it('lets an admin into the audit queue', () => {
-    expect(canAccessRoute('/auditoria', 'ADMIN')).toBe(true);
-    expect(canAccessRoute('/auditoria/abc', 'ADMIN')).toBe(true);
-    expect(resolveAccessRedirect('/auditoria', 'ADMIN')).toBeNull();
+    expect(canAccessRoute('/audit', 'ADMIN')).toBe(true);
+    expect(canAccessRoute('/audit/abc', 'ADMIN')).toBe(true);
+    expect(resolveAccessRedirect('/audit', 'ADMIN')).toBeNull();
   });
 
   it('sends a field agent away from the audit queue', () => {
-    expect(canAccessRoute('/auditoria', 'FIELD_AGENT')).toBe(false);
-    expect(resolveAccessRedirect('/auditoria', 'FIELD_AGENT')).toBe('/captura');
+    expect(canAccessRoute('/audit', 'FIELD_AGENT')).toBe(false);
+    expect(resolveAccessRedirect('/audit', 'FIELD_AGENT')).toBe('/capture');
   });
 
   it('sends anonymous users to the login screen on protected routes', () => {
-    expect(resolveAccessRedirect('/captura', null)).toBe('/login');
-    expect(resolveAccessRedirect('/produtores/novo', null)).toBe('/login');
+    expect(resolveAccessRedirect('/capture', null)).toBe('/login');
+    expect(resolveAccessRedirect('/farmers/new', null)).toBe('/login');
   });
 
   it('lets field agents use capture and farmer routes', () => {
-    expect(resolveAccessRedirect('/captura', 'FIELD_AGENT')).toBeNull();
-    expect(resolveAccessRedirect('/produtores', 'FIELD_AGENT')).toBeNull();
+    expect(resolveAccessRedirect('/capture', 'FIELD_AGENT')).toBeNull();
+    expect(resolveAccessRedirect('/farmers', 'FIELD_AGENT')).toBeNull();
   });
 
   it('redirects signed-in users away from the login screen', () => {
-    expect(resolveAccessRedirect('/login', 'ADMIN')).toBe('/auditoria');
-    expect(resolveAccessRedirect('/login', 'FIELD_AGENT')).toBe('/captura');
+    expect(resolveAccessRedirect('/login', 'ADMIN')).toBe('/audit');
+    expect(resolveAccessRedirect('/login', 'FIELD_AGENT')).toBe('/capture');
   });
 
   it('keeps the public observatory open to everyone', () => {
@@ -38,8 +38,8 @@ describe('role helpers', () => {
   });
 
   it('maps each role to its landing route', () => {
-    expect(defaultRouteFor('ADMIN')).toBe('/auditoria');
-    expect(defaultRouteFor('FIELD_AGENT')).toBe('/captura');
+    expect(defaultRouteFor('ADMIN')).toBe('/audit');
+    expect(defaultRouteFor('FIELD_AGENT')).toBe('/capture');
     expect(defaultRouteFor(null)).toBe('/login');
   });
 });

@@ -30,7 +30,7 @@ describe('FarmerCard', () => {
 
     expect(screen.getByRole('link', { name: /Editar/ })).toHaveAttribute(
       'href',
-      `/produtores/${farmer.id}`,
+      `/farmers/${farmer.id}`,
     );
   });
 });

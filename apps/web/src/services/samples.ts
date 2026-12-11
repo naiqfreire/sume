@@ -13,8 +13,9 @@ import { apiClient } from './auth';
 export const SAMPLES_PAGE_LIMIT = 100;
 
 /**
- * Audit view model. Coordinates are intentionally absent: the review screen
- * shows the H3 cell, never the exact sampling point (LGPD / FR03).
+ * Audit view model. Coordinates are included because the audit screens are
+ * ADMIN-only (FR03) and reviewers need the sampling location; the public
+ * observatory endpoint never returns them (LGPD / FR04).
  */
 export interface AuditSample {
   id: string;
@@ -25,6 +26,8 @@ export interface AuditSample {
   magnesium: number;
   potassium: number;
   phosphorus: number;
+  latitude: number;
+  longitude: number;
   h3Index: string;
   status: SampleStatus;
   collectedAt: string;
@@ -34,11 +37,9 @@ export interface AuditSample {
   updatedAt: string;
 }
 
-/** Wire shape returned by the API; coordinates are dropped on mapping. */
+/** Wire shape returned by the API. */
 export interface RawAuditSample extends Omit<AuditSample, 'status'> {
   status: string;
-  latitude: number;
-  longitude: number;
 }
 
 function toAuditSample(raw: RawAuditSample): AuditSample {
@@ -55,6 +56,8 @@ function toAuditSample(raw: RawAuditSample): AuditSample {
     magnesium: raw.magnesium,
     potassium: raw.potassium,
     phosphorus: raw.phosphorus,
+    latitude: raw.latitude,
+    longitude: raw.longitude,
     h3Index: raw.h3Index,
     status: raw.status,
     collectedAt: raw.collectedAt,

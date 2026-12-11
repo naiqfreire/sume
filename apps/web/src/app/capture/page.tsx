@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: 'Captura de solo',
 };
 
-export default function CapturaPage() {
+export default function CapturePage() {
   return (
     <RequireRole roles={['FIELD_AGENT', 'ADMIN']}>
       <SampleForm />

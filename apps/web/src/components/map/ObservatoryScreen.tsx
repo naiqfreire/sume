@@ -11,7 +11,6 @@ import {
 import type { ObservatoryService } from '../../services/observatory';
 import { FilterPanel } from './FilterPanel';
 import { MapLegend } from './MapLegend';
-import { MetricSelector } from './MetricSelector';
 import { NearMeButton, type NearMeResolution } from './NearMeButton';
 import type { ObservatoryMapProps } from './ObservatoryMap';
 
@@ -61,7 +60,9 @@ function LoadingChip() {
  * debounced, abortable fetch cycle. The metric only recolors cells locally
  * (no refetch); filter edits are validated by the panel and again here
  * before any request leaves the device. Raw coordinates never reach the
- * service — near-me resolves to an H3 cell in `NearMeButton`.
+ * service — near-me resolves to an H3 cell in `NearMeButton` and only
+ * centers the map (with a fresh nonce per click); it never becomes a
+ * filter query, so cells elsewhere stay visible.
  */
 export function ObservatoryScreen({
   service,
@@ -75,6 +76,7 @@ export function ObservatoryScreen({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [centerH3, setCenterH3] = useState<string | null>(null);
+  const [centerNonce, setCenterNonce] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
 
@@ -131,11 +133,10 @@ export function ObservatoryScreen({
   const handleNearMe = (resolution: NearMeResolution) => {
     setNotice(resolution.notice);
     setCenterH3(resolution.h3Index);
-    setFilters((previous) => ({
-      ...previous,
-      h3: resolution.h3Index,
-      k: previous.k ?? 2,
-    }));
+    // Fresh nonce per click: repeat clicks resolve to the same cell, and
+    // the map must fly back even after the user dragged it away. Filters
+    // are deliberately untouched — near-me centers, it does not filter.
+    setCenterNonce((nonce) => nonce + 1);
   };
 
   const isEmpty = !loading && visibleError === null && cells.length === 0;
@@ -150,22 +151,20 @@ export function ObservatoryScreen({
         </p>
       </header>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="flex flex-wrap items-start gap-3">
         <NearMeButton
           onResolve={handleNearMe}
           fallbackCoordinates={fallbackCoordinates}
         />
-        <div className="flex-1">
-          <MetricSelector value={metric} onChange={setMetric} />
-        </div>
+        <FilterPanel
+          filters={filters}
+          onChange={handleFiltersChange}
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          metric={metric}
+          onMetricChange={setMetric}
+        />
       </div>
-
-      <FilterPanel
-        filters={filters}
-        onChange={handleFiltersChange}
-        open={sheetOpen}
-        onOpenChange={setSheetOpen}
-      />
 
       {notice ? (
         <p
@@ -192,12 +191,14 @@ export function ObservatoryScreen({
         </div>
       ) : null}
 
-      <div className="relative">
+      <div className="relative isolate z-0">
         {renderMap({
           cells,
           metric,
           centerH3,
-          className: 'h-[60dvh] min-h-[320px] w-full rounded-card',
+          centerNonce,
+          className:
+            'relative isolate z-0 h-[50dvh] min-h-[320px] w-full rounded-card',
         })}
         {loading ? <LoadingChip /> : null}
       </div>

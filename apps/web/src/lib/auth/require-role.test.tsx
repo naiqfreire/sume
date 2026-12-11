@@ -56,7 +56,7 @@ describe('RequireRole on the audit route', () => {
       </SessionProvider>,
     );
 
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/captura'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/capture'));
     expect(screen.queryByText('Conteúdo de auditoria')).not.toBeInTheDocument();
   });
 

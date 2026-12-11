@@ -54,7 +54,7 @@ function rawSample(overrides: Partial<RawAuditSample> = {}): RawAuditSample {
 }
 
 describe('SamplesService.listByStatus', () => {
-  it('queries the requested status and never exposes coordinates', async () => {
+  it('queries the requested status and keeps coordinates for the admin audit view', async () => {
     const fetchMock = createFetch(
       jsonResponse([rawSample(), rawSample({ id: 'sample-2' })]),
     );
@@ -67,8 +67,8 @@ describe('SamplesService.listByStatus', () => {
       `${BASE_URL}/samples?status=PENDING_VALIDATION`,
     );
     expect(samples).toHaveLength(2);
-    expect(samples[0]).not.toHaveProperty('latitude');
-    expect(samples[0]).not.toHaveProperty('longitude');
+    expect(samples[0]).toHaveProperty('latitude', -6.0674);
+    expect(samples[0]).toHaveProperty('longitude', -49.9021);
     expect(samples[0]).toMatchObject({
       id: 'sample-1',
       status: 'PENDING_VALIDATION',

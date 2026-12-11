@@ -315,7 +315,7 @@ export function SampleForm() {
         </div>
 
         <Link
-          href="/captura/fila"
+          href="/capture/queue"
           className="text-center text-sm font-medium text-primary underline-offset-2 hover:underline"
         >
           Ver fila de sincronização

@@ -232,7 +232,98 @@ export function fillForCell(
   cells: readonly ObservatoryCell[],
   metric: ObservatoryMetric,
 ): string {
+  // pH uses fixed agronomic classes (Ideal/Moderado/Crítico); every other
+  // metric keeps the relative five-step scale over the returned cells.
+  if (metric === 'ph') {
+    return hexForPhLevel(phLevelForValue(cell.averages.ph));
+  }
   return colorForMetricValue(cell.averages[metric], cells, metric);
+}
+
+export type PhLevel = 'critical' | 'moderate' | 'ideal';
+
+export interface PhLevelInfo {
+  level: PhLevel;
+  label: string;
+  rangeLabel: string;
+  hex: string;
+}
+
+/**
+ * Fixed pH classes: Ideal 5,5–6,5; Moderado 5,0–5,4 or 6,6–7,0; Crítico
+ * below 5,0 or above 7,0. Colors reuse scale tokens 1 (red), 3 (yellow)
+ * and 5 (green) so the legend reads as one red→green progression.
+ */
+export const PH_LEVELS: readonly PhLevelInfo[] = [
+  {
+    level: 'critical',
+    label: 'Crítico',
+    rangeLabel: '< 5,0 ou > 7,0',
+    hex: MAP_SCALE_HEX[0] as string,
+  },
+  {
+    level: 'moderate',
+    label: 'Moderado',
+    rangeLabel: '5,0–5,4 ou 6,6–7,0',
+    hex: MAP_SCALE_HEX[2] as string,
+  },
+  {
+    level: 'ideal',
+    label: 'Ideal',
+    rangeLabel: '5,5–6,5',
+    hex: MAP_SCALE_HEX[4] as string,
+  },
+];
+
+export function phLevelForValue(value: number): PhLevel {
+  if (!Number.isFinite(value)) {
+    return 'moderate';
+  }
+  if (value >= 5.5 && value <= 6.5) {
+    return 'ideal';
+  }
+  if (value >= 5 && value <= 7) {
+    return 'moderate';
+  }
+  return 'critical';
+}
+
+export function hexForPhLevel(level: PhLevel): string {
+  const info = PH_LEVELS.find((entry) => entry.level === level);
+  return info?.hex ?? (MAP_SCALE_HEX[MIDDLE_SCALE_INDEX] as string);
+}
+
+export interface MetricBand {
+  min: number;
+  max: number;
+  hex: string;
+}
+
+/**
+ * The five relative bands behind `colorForMetricValue`, exposed so the
+ * legend can label each color with the numeric range it represents. A
+ * degenerate (single-value) range collapses to the one middle band the
+ * polygons actually render with.
+ */
+export function metricBands(
+  cells: readonly ObservatoryCell[],
+  metric: ObservatoryMetric,
+): MetricBand[] | null {
+  const range = getMetricRange(cells, metric);
+  if (range === null) {
+    return null;
+  }
+  const span = range.max - range.min;
+  if (span <= 0) {
+    return [
+      { min: range.min, max: range.max, hex: MAP_SCALE_HEX[MIDDLE_SCALE_INDEX] as string },
+    ];
+  }
+  return MAP_SCALE_HEX.map((hex, index) => ({
+    hex,
+    min: range.min + (span * index) / MAP_SCALE_HEX.length,
+    max: range.min + (span * (index + 1)) / MAP_SCALE_HEX.length,
+  }));
 }
 
 export function cellFromLatLng(latitude: number, longitude: number): string {

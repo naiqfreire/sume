@@ -15,25 +15,51 @@ const cell = (ph: number): ObservatoryCell => ({
 });
 
 describe('MapLegend', () => {
-  it('renders the five scale colors with the metric name and range', () => {
-    const { container } = render(<MapLegend metric="ph" cells={[cell(4), cell(9)]} />);
+  it('shows the fixed pH levels with their ranges', () => {
+    const { container } = render(
+      <MapLegend metric="ph" cells={[cell(4), cell(9)]} />,
+    );
 
-    expect(screen.getByText('Legenda — pH')).toBeTruthy();
-    expect(screen.getByText('4,00')).toBeTruthy();
-    expect(screen.getByText('9,00')).toBeTruthy();
-    expect(container.querySelectorAll('[data-scale-swatch]')).toHaveLength(5);
-    expect(
-      container.querySelector('[data-scale-swatch="0"]')?.getAttribute('style'),
-    ).toContain('var(--map-scale-1)');
-    expect(
-      container.querySelector('[data-scale-swatch="4"]')?.getAttribute('style'),
-    ).toContain('var(--map-scale-5)');
+    expect(screen.getByText('Nível de pH / Acidez')).toBeTruthy();
+    expect(screen.getByText(/Crítico/)).toBeTruthy();
+    expect(screen.getByText(/Moderado/)).toBeTruthy();
+    expect(screen.getByText(/Ideal/)).toBeTruthy();
+    expect(screen.getByText(/5,0–5,4/)).toBeTruthy();
+    expect(screen.getByText(/5,5–6,5/)).toBeTruthy();
+    expect(container.querySelectorAll('[data-scale-swatch]')).toHaveLength(3);
   });
 
-  it('uses the selected metric label', () => {
-    render(<MapLegend metric="aluminum" cells={[cell(4), cell(9)]} />);
+  it('labels each relative band with its numeric range', () => {
+    const { container } = render(
+      <MapLegend metric="calcium" cells={[cell(4), cell(9)]} />,
+    );
 
-    expect(screen.getByText('Legenda — Alumínio')).toBeTruthy();
+    expect(screen.getByText('Legenda — Cálcio')).toBeTruthy();
+    // calcium averages are 2 in both cells: one degenerate band.
+    expect(screen.getByText('2,00')).toBeTruthy();
+    expect(container.querySelectorAll('[data-scale-swatch]')).toHaveLength(1);
+  });
+
+  it('renders five labeled bands for a spread metric', () => {
+    const spread: ObservatoryCell[] = [4, 9].map((phosphorus) => ({
+      ...cell(6),
+      averages: {
+        ph: 6,
+        aluminum: 1,
+        calcium: 2,
+        magnesium: 3,
+        potassium: 4,
+        phosphorus,
+      },
+    }));
+    const { container } = render(
+      <MapLegend metric="phosphorus" cells={spread} />,
+    );
+
+    expect(screen.getByText('Legenda — Fósforo')).toBeTruthy();
+    expect(screen.getByText('4,00 – 5,00')).toBeTruthy();
+    expect(screen.getByText('8,00 – 9,00')).toBeTruthy();
+    expect(container.querySelectorAll('[data-scale-swatch]')).toHaveLength(5);
   });
 
   it('renders nothing when there are no cells', () => {

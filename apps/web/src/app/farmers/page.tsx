@@ -58,7 +58,7 @@ function FarmersScreen() {
         description="Cadastro dos produtores rurais atendidos. Os dados pessoais ficam restritos a usuários autenticados."
         actions={
           <Link
-            href="/produtores/novo"
+            href="/farmers/new"
             className="inline-flex min-h-12 items-center justify-center rounded-card bg-primary px-4 text-base font-semibold text-on-primary hover:bg-primary-strong"
           >
             Novo produtor

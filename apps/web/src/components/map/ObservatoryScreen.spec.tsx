@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   resolveFallbackCell,
   type ObservatoryCell,
-  type ObservatoryFilters,
 } from '../../lib/h3/observatory';
 import type { ObservatoryService } from '../../services/observatory';
 import { ObservatoryScreen } from './ObservatoryScreen';
@@ -83,10 +82,22 @@ describe('ObservatoryScreen', () => {
     const { renderMap } = setup(getCells);
 
     expect(getCells).not.toHaveBeenCalled();
-    expect(await screen.findByText('Legenda — pH')).toBeTruthy();
+    expect(await screen.findByText('Nível de pH / Acidez')).toBeTruthy();
     expect(getCells).toHaveBeenCalledWith({}, expect.any(AbortSignal));
     expect(lastMapProps(renderMap).cells).toHaveLength(1);
     expect(screen.getByTestId('map').getAttribute('data-metric')).toBe('ph');
+  });
+
+  it('sizes the map and contains Leaflet stacking below the fixed bottom navigation', async () => {
+    const getCells = vi.fn<GetCells>().mockResolvedValue({ cells: [] });
+    const { renderMap } = setup(getCells);
+
+    await screen.findByText('Nenhuma célula encontrada');
+
+    expect(lastMapProps(renderMap).className).toContain('h-[50dvh]');
+    expect(lastMapProps(renderMap).className).toContain('relative');
+    expect(lastMapProps(renderMap).className).toContain('isolate');
+    expect(lastMapProps(renderMap).className).toContain('z-0');
   });
 
   it('shows the empty state when no cell matches', async () => {
@@ -107,7 +118,7 @@ describe('ObservatoryScreen', () => {
     expect(await screen.findByRole('alert')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
 
-    expect(await screen.findByText('Legenda — pH')).toBeTruthy();
+    expect(await screen.findByText('Nível de pH / Acidez')).toBeTruthy();
     expect(getCells).toHaveBeenCalledTimes(2);
   });
 
@@ -135,7 +146,7 @@ describe('ObservatoryScreen', () => {
       cells: [sampleCell(FALLBACK_CELL, 6)],
     });
     const { renderMap } = setup(getCells);
-    await screen.findByText('Legenda — pH');
+    await screen.findByText('Nível de pH / Acidez');
     getCells.mockClear();
 
     fireEvent.change(screen.getByLabelText('Indicador'), {
@@ -149,7 +160,7 @@ describe('ObservatoryScreen', () => {
     expect(getCells).not.toHaveBeenCalled();
   });
 
-  it('queries only the H3 cell when using near-me', async () => {
+  it('centers on the near-me cell without filtering out other samples', async () => {
     stubGeolocation('success');
     const getCells = vi.fn<GetCells>().mockResolvedValue({ cells: [] });
     const { renderMap } = setup(getCells);
@@ -160,15 +171,34 @@ describe('ObservatoryScreen', () => {
 
     const expectedCell = latLngToCell(-6.1, -49.9, 7);
     await waitFor(() =>
-      expect(getCells).toHaveBeenCalledWith(
-        expect.objectContaining({ h3: expectedCell, k: 2 }),
-        expect.any(AbortSignal),
-      ),
+      expect(lastMapProps(renderMap).centerH3).toBe(expectedCell),
+    );
+    expect(lastMapProps(renderMap).centerNonce).toBeGreaterThan(0);
+    // Near-me only moves the map: no h3/k query is issued, so cells outside
+    // the user's ring stay on the map and no coordinates are sent anywhere.
+    expect(getCells).not.toHaveBeenCalled();
+  });
+
+  it('requests a new center flight on every near-me click', async () => {
+    stubGeolocation('success');
+    const getCells = vi.fn<GetCells>().mockResolvedValue({ cells: [] });
+    const { renderMap } = setup(getCells);
+    await screen.findByText('Nenhuma célula encontrada');
+
+    const expectedCell = latLngToCell(-6.1, -49.9, 7);
+    fireEvent.click(screen.getByRole('button', { name: /perto de mim/i }));
+    await waitFor(() =>
+      expect(lastMapProps(renderMap).centerH3).toBe(expectedCell),
+    );
+    const firstNonce = lastMapProps(renderMap).centerNonce ?? 0;
+
+    // Same position resolved again (e.g. after dragging the map away): the
+    // nonce must still advance so the map flies back to the user.
+    fireEvent.click(screen.getByRole('button', { name: /perto de mim/i }));
+    await waitFor(() =>
+      expect(lastMapProps(renderMap).centerNonce).toBeGreaterThan(firstNonce),
     );
     expect(lastMapProps(renderMap).centerH3).toBe(expectedCell);
-    const sentFilters = getCells.mock.calls.at(-1)?.[0] as ObservatoryFilters;
-    expect(JSON.stringify(sentFilters)).not.toContain('-6.1');
-    expect(JSON.stringify(sentFilters)).not.toContain('-49.9');
   });
 
   it('falls back to Parauapebas with a notice when location is denied', async () => {
@@ -182,11 +212,9 @@ describe('ObservatoryScreen', () => {
 
     expect(await screen.findByText(/Localização negada/)).toBeTruthy();
     await waitFor(() =>
-      expect(getCells).toHaveBeenCalledWith(
-        expect.objectContaining({ h3: FALLBACK_CELL }),
-        expect.any(AbortSignal),
-      ),
+      expect(lastMapProps(renderMap).centerH3).toBe(FALLBACK_CELL),
     );
-    expect(lastMapProps(renderMap).centerH3).toBe(FALLBACK_CELL);
+    // Fallback centering must not become an h3/k filter query either.
+    expect(getCells).not.toHaveBeenCalled();
   });
 });

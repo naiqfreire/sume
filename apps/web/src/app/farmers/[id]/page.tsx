@@ -72,7 +72,7 @@ function EditFarmerScreen({ id }: { id: string }) {
           description="O cadastro pode ter sido removido ou o endereço está incorreto."
           action={
             <Link
-              href="/produtores"
+              href="/farmers"
               className="mt-2 inline-flex min-h-12 items-center justify-center rounded-card border border-default bg-surface px-5 text-base font-semibold text-text hover:bg-surface-alt"
             >
               Voltar para a lista
@@ -108,7 +108,7 @@ function EditFarmerScreen({ id }: { id: string }) {
         submitLabel="Salvar alterações"
         submit={(payload) => farmersService.update(id, payload)}
         onSaved={() => {
-          router.push('/produtores');
+          router.push('/farmers');
         }}
       />
     </>

@@ -37,7 +37,7 @@ const NAV_ITEMS: NavItem[] = [
     ),
   },
   {
-    href: '/captura',
+    href: '/capture',
     label: 'Captura',
     icon: (
       <svg {...ICON_PROPS}>
@@ -47,8 +47,8 @@ const NAV_ITEMS: NavItem[] = [
     ),
   },
   {
-    href: '/produtores',
-    label: 'Fazendeiros',
+    href: '/farmers',
+    label: 'Produtores',
     icon: (
       <svg {...ICON_PROPS}>
         <circle cx="9" cy="8" r="3" />
@@ -59,7 +59,7 @@ const NAV_ITEMS: NavItem[] = [
     ),
   },
   {
-    href: '/auditoria',
+    href: '/audit',
     label: 'Auditoria',
     adminOnly: true,
     icon: (

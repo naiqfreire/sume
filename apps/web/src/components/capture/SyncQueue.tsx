@@ -166,7 +166,7 @@ export function SyncQueue() {
           description="Registre uma coleta para vê-la aqui, mesmo sem internet."
           action={
             <Link
-              href="/captura"
+              href="/capture"
               className="mt-2 inline-flex min-h-12 items-center justify-center rounded-card bg-primary px-5 text-base font-semibold text-on-primary"
             >
               Ir para a captura
@@ -237,7 +237,7 @@ export function SyncQueue() {
       </ul>
 
       <Link
-        href="/captura"
+        href="/capture"
         className="text-center text-sm font-medium text-primary underline-offset-2 hover:underline"
       >
         Voltar para a captura

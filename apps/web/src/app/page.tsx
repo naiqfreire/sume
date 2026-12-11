@@ -17,7 +17,7 @@ const ObservatoryMap = dynamic(
     loading: () => (
       <div
         role="status"
-        className="flex h-[60dvh] min-h-[320px] w-full items-center justify-center rounded-card border border-default bg-surface text-sm text-muted"
+        className="flex h-[50dvh] min-h-[320px] w-full items-center justify-center rounded-card border border-default bg-surface text-sm text-muted"
       >
         Carregando mapa…
       </div>

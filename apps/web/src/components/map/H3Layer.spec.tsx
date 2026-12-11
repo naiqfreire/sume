@@ -63,6 +63,7 @@ beforeEach(() => leafletState.reset());
 
 const CELL = latLngToCell(-6.0678, -49.9022, 7);
 const CELL_2 = latLngToCell(-6.2, -49.8, 7);
+const CELL_3 = latLngToCell(-6.0, -50.0, 7);
 
 const cell = (h3Index: string, ph: number): ObservatoryCell => ({
   h3Index,
@@ -80,17 +81,19 @@ const cell = (h3Index: string, ph: number): ObservatoryCell => ({
 const fakeMap = {} as LeafletMap;
 
 describe('H3Layer', () => {
-  it('draws one hexagon polygon per cell with the dynamic scale fill', () => {
-    const cells = [cell(CELL, 4), cell(CELL_2, 9)];
+  it('fills pH polygons by the fixed acidity class', () => {
+    const cells = [cell(CELL, 4.5), cell(CELL_2, 6), cell(CELL_3, 5.2)];
     render(<H3Layer map={fakeMap} cells={cells} metric="ph" />);
 
-    expect(leafletState.polygons).toHaveLength(2);
+    expect(leafletState.polygons).toHaveLength(3);
     for (const polygon of leafletState.polygons) {
       expect(polygon.latlngs).toHaveLength(6);
       expect(polygon.options).toMatchObject({ fillOpacity: 0.55, weight: 1 });
     }
+    // Critical (red), ideal (green), moderate (yellow) — fixed classes.
     expect(leafletState.polygons[0]?.options.fillColor).toBe(MAP_SCALE_HEX[0]);
     expect(leafletState.polygons[1]?.options.fillColor).toBe(MAP_SCALE_HEX[4]);
+    expect(leafletState.polygons[2]?.options.fillColor).toBe(MAP_SCALE_HEX[2]);
   });
 
   it('binds a tooltip with the sample count and rounded pt-BR averages', () => {
