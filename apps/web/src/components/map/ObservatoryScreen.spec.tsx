@@ -83,10 +83,19 @@ describe('ObservatoryScreen', () => {
     const { renderMap } = setup(getCells);
 
     expect(getCells).not.toHaveBeenCalled();
-    expect(await screen.findByText('Legenda — pH')).toBeTruthy();
+    expect(await screen.findByText('Nível de pH / Acidez')).toBeTruthy();
     expect(getCells).toHaveBeenCalledWith({}, expect.any(AbortSignal));
     expect(lastMapProps(renderMap).cells).toHaveLength(1);
     expect(screen.getByTestId('map').getAttribute('data-metric')).toBe('ph');
+  });
+
+  it('sizes the map so the legend clears the fixed bottom navigation', async () => {
+    const getCells = vi.fn<GetCells>().mockResolvedValue({ cells: [] });
+    const { renderMap } = setup(getCells);
+
+    await screen.findByText('Nenhuma célula encontrada');
+
+    expect(lastMapProps(renderMap).className).toContain('h-[50dvh]');
   });
 
   it('shows the empty state when no cell matches', async () => {
@@ -107,7 +116,7 @@ describe('ObservatoryScreen', () => {
     expect(await screen.findByRole('alert')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
 
-    expect(await screen.findByText('Legenda — pH')).toBeTruthy();
+    expect(await screen.findByText('Nível de pH / Acidez')).toBeTruthy();
     expect(getCells).toHaveBeenCalledTimes(2);
   });
 
@@ -135,7 +144,7 @@ describe('ObservatoryScreen', () => {
       cells: [sampleCell(FALLBACK_CELL, 6)],
     });
     const { renderMap } = setup(getCells);
-    await screen.findByText('Legenda — pH');
+    await screen.findByText('Nível de pH / Acidez');
     getCells.mockClear();
 
     fireEvent.change(screen.getByLabelText('Indicador'), {

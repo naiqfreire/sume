@@ -11,7 +11,6 @@ import {
 import type { ObservatoryService } from '../../services/observatory';
 import { FilterPanel } from './FilterPanel';
 import { MapLegend } from './MapLegend';
-import { MetricSelector } from './MetricSelector';
 import { NearMeButton, type NearMeResolution } from './NearMeButton';
 import type { ObservatoryMapProps } from './ObservatoryMap';
 
@@ -150,22 +149,20 @@ export function ObservatoryScreen({
         </p>
       </header>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="flex flex-wrap items-start gap-3">
         <NearMeButton
           onResolve={handleNearMe}
           fallbackCoordinates={fallbackCoordinates}
         />
-        <div className="flex-1">
-          <MetricSelector value={metric} onChange={setMetric} />
-        </div>
+        <FilterPanel
+          filters={filters}
+          onChange={handleFiltersChange}
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          metric={metric}
+          onMetricChange={setMetric}
+        />
       </div>
-
-      <FilterPanel
-        filters={filters}
-        onChange={handleFiltersChange}
-        open={sheetOpen}
-        onOpenChange={setSheetOpen}
-      />
 
       {notice ? (
         <p
@@ -197,7 +194,7 @@ export function ObservatoryScreen({
           cells,
           metric,
           centerH3,
-          className: 'h-[60dvh] min-h-[320px] w-full rounded-card',
+          className: 'h-[50dvh] min-h-[320px] w-full rounded-card',
         })}
         {loading ? <LoadingChip /> : null}
       </div>
