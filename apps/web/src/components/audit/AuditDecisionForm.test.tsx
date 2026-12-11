@@ -25,6 +25,8 @@ const SAMPLE: AuditSample = {
   magnesium: 0.9,
   potassium: 0.4,
   phosphorus: 12.5,
+  latitude: -6.0674,
+  longitude: -49.9021,
   h3Index: '87a8c1a0dffffff',
   status: 'PENDING_VALIDATION',
   collectedAt: '2026-12-10T17:30:00.000Z',

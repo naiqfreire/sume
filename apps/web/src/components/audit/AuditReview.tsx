@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -26,6 +27,7 @@ interface ReviewSnapshot {
 }
 
 export function AuditReview({ sampleId }: AuditReviewProps) {
+  const router = useRouter();
   const [sample, setSample] = useState<AuditSample | null>(null);
   const [conflict, setConflict] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -82,10 +84,16 @@ export function AuditReview({ sampleId }: AuditReviewProps) {
     setReloadKey((value) => value + 1);
   };
 
+  /** A recorded decision ends the review: back to the queue with feedback. */
+  const handleDecided = (updated: AuditSample) => {
+    const feedback = updated.status === 'APPROVED' ? 'approved' : 'rejected';
+    router.push(`/audit?feedback=${feedback}`);
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <Link
-        href="/auditoria"
+        href="/audit"
         className="self-start text-sm font-medium text-primary underline-offset-2 hover:underline"
       >
         ← Voltar para a fila
@@ -106,7 +114,7 @@ export function AuditReview({ sampleId }: AuditReviewProps) {
           description="Ela pode ter saído da janela de 100 amostras por status ou ter sido removida."
           action={
             <Link
-              href="/auditoria"
+              href="/audit"
               className="text-sm font-medium text-primary underline-offset-2 hover:underline"
             >
               Ver a fila de auditoria
@@ -149,7 +157,7 @@ export function AuditReview({ sampleId }: AuditReviewProps) {
 
           <AuditDecisionForm
             sample={sample}
-            onDecided={setSample}
+            onDecided={handleDecided}
             onConflict={handleConflict}
           />
         </>
