@@ -1,8 +1,14 @@
+import { networkInterfaces } from 'node:os';
 import type { NextConfig } from 'next';
+import { allowedDevOriginsFor } from './src/lib/dev-origins';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Allow LAN devices (phone/other PC opening the "Network" URL) to load
+  // dev-only resources; Next returns 403 for cross-origin dev requests by
+  // default. Ignored in production builds.
+  allowedDevOrigins: allowedDevOriginsFor(networkInterfaces()),
   async redirects() {
     // Permanent redirects from the previous Portuguese route slugs.
     // Order matters: specific segments must precede param catch-alls.
