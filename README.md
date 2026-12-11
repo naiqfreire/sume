@@ -20,6 +20,7 @@ npm run db:up      # starts PostGIS and waits until healthy
 npm run db:migrate # applies migrations (enables PostGIS)
 npm run db:seed    # seeds the demo Admin and Field Agent users
 npm run api:dev    # http://localhost:3000
+npm run web:dev    # http://localhost:3001 (PWA)
 ```
 
 Check the stack:
@@ -53,6 +54,8 @@ API started while the container was down.
 | `npm run db:seed` | Seeds the demo Admin and Field Agent users |
 | `npm run api:dev` | NestJS API in watch mode |
 | `npm run api:build` | Compiles the API |
+| `npm run web:dev` | Next.js PWA on http://localhost:3001 |
+| `npm run web:build` | Production build of the web app |
 | `npm test` | Runs every workspace test suite (unit and e2e) |
 
 ## Environment and secrets

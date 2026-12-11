@@ -10,7 +10,7 @@ export function configureApp(app: INestApplication): void {
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.use(cookieParser());
   app.enableCors({
-    origin: config.get<string>('WEB_ORIGIN') ?? 'http://localhost:5173',
+    origin: config.get<string>('WEB_ORIGIN') ?? 'http://localhost:3001',
     credentials: true,
   });
 }

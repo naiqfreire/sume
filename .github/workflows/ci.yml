@@ -39,3 +39,23 @@ jobs:
       - run: npm run api:build
 
       - run: npm test
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://sume:sume@localhost:5432/sume?schema=public
+      NEXT_PUBLIC_API_URL: http://localhost:3000/api/v1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run lint --workspace web
+
+      - run: npm run build --workspace web
