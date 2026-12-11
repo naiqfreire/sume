@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   resolveFallbackCell,
   type ObservatoryCell,
-  type ObservatoryFilters,
 } from '../../lib/h3/observatory';
 import type { ObservatoryService } from '../../services/observatory';
 import { ObservatoryScreen } from './ObservatoryScreen';
