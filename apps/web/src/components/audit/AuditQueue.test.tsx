@@ -1,0 +1,137 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@/services/api-client';
+import { samplesService } from '@/services/samples';
+import type { AuditSample } from '@/services/samples';
+import { AuditQueue } from './AuditQueue';
+
+vi.mock('@/services/samples', () => ({
+  SAMPLES_PAGE_LIMIT: 100,
+  samplesService: {
+    listByStatus: vi.fn(),
+    getById: vi.fn(),
+    audit: vi.fn(),
+  },
+}));
+
+const listByStatus = vi.mocked(samplesService.listByStatus);
+
+function sample(overrides: Partial<AuditSample> = {}): AuditSample {
+  return {
+    id: 'sample-1',
+    clientSampleId: 'c1b1f9cb-0000-4000-8000-000000000001',
+    ph: 5.4,
+    aluminum: 1.2,
+    calcium: 3.1,
+    magnesium: 0.9,
+    potassium: 0.4,
+    phosphorus: 12.5,
+    h3Index: '87a8c1a0dffffff',
+    status: 'PENDING_VALIDATION',
+    collectedAt: '2026-12-10T17:30:00.000Z',
+    reviewedAt: null,
+    reviewerNote: null,
+    createdAt: '2026-12-10T18:00:00.000Z',
+    updatedAt: '2026-12-10T18:00:00.000Z',
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  listByStatus.mockReset();
+});
+
+describe('AuditQueue', () => {
+  it('loads pending samples by default and links each row to the review', async () => {
+    listByStatus.mockResolvedValue([sample()]);
+
+    render(<AuditQueue />);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Auditoria' }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(listByStatus).toHaveBeenCalledWith('PENDING_VALIDATION'),
+    );
+
+    const link = await screen.findByRole('link', { name: /amostra/i });
+    expect(link).toHaveAttribute('href', '/auditoria/sample-1');
+
+    const row = within(await screen.findByRole('listitem'));
+    expect(row.getByText('Pendente')).toBeInTheDocument();
+    expect(row.getByText('10/12/2026 às 14:30')).toBeInTheDocument();
+  });
+
+  it('requeries when the status filter changes', async () => {
+    const user = userEvent.setup();
+    listByStatus
+      .mockResolvedValueOnce([sample()])
+      .mockResolvedValueOnce([sample({ status: 'APPROVED' })]);
+
+    render(<AuditQueue />);
+    await screen.findByRole('link', { name: /amostra/i });
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'APPROVED');
+
+    await waitFor(() =>
+      expect(listByStatus).toHaveBeenLastCalledWith('APPROVED'),
+    );
+    expect(await screen.findByText('Aprovada', { selector: 'span' })).toBeInTheDocument();
+  });
+
+  it('shows the empty state for the selected status', async () => {
+    listByStatus.mockResolvedValue([]);
+
+    render(<AuditQueue />);
+
+    expect(
+      await screen.findByText('Nenhuma amostra pendente'),
+    ).toBeInTheDocument();
+  });
+
+  it('falls back to the unauthorized view on 403', async () => {
+    listByStatus.mockRejectedValue(
+      new ApiError(403, 'Você não tem permissão para esta ação.'),
+    );
+
+    render(<AuditQueue />);
+
+    expect(
+      await screen.findByText('Acesso não autorizado'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /amostra/i })).not.toBeInTheDocument();
+  });
+
+  it('offers a retry after a failure', async () => {
+    const user = userEvent.setup();
+    listByStatus
+      .mockRejectedValueOnce(new ApiError(500, 'Erro no servidor.'))
+      .mockResolvedValueOnce([sample()]);
+
+    render(<AuditQueue />);
+
+    expect(await screen.findByText('Erro no servidor.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+
+    expect(await screen.findByRole('link', { name: /amostra/i })).toBeInTheDocument();
+    expect(listByStatus).toHaveBeenCalledTimes(2);
+  });
+
+  it('warns when the API page window filled up', async () => {
+    listByStatus.mockResolvedValue(
+      Array.from({ length: 100 }, (_, index) =>
+        sample({ id: `sample-${index}` }),
+      ),
+    );
+
+    render(<AuditQueue />);
+
+    expect(
+      await screen.findByText(
+        'Mostrando as 100 amostras mais antigas deste status.',
+      ),
+    ).toBeInTheDocument();
+  });
+});
