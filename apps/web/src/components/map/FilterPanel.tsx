@@ -1,0 +1,279 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  validateObservatoryFilters,
+  type ObservatoryFilters,
+  type ObservatoryMetric,
+} from '../../lib/h3/observatory';
+import { MetricSelector } from './MetricSelector';
+
+export interface FilterPanelProps {
+  filters: ObservatoryFilters;
+  onChange: (filters: ObservatoryFilters) => void;
+  /** Collapsed-by-default visibility at every breakpoint. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** When set (with `onMetricChange`), the Indicador picker joins the panel. */
+  metric?: ObservatoryMetric;
+  onMetricChange?: (metric: ObservatoryMetric) => void;
+  disabled?: boolean;
+}
+
+interface FilterDraft {
+  phMin: string;
+  phMax: string;
+  from: string;
+  to: string;
+}
+
+const EMPTY_DRAFT: FilterDraft = { phMin: '', phMax: '', from: '', to: '' };
+
+function draftFromFilters(filters: ObservatoryFilters): FilterDraft {
+  return {
+    phMin: filters.phMin === undefined ? '' : String(filters.phMin),
+    phMax: filters.phMax === undefined ? '' : String(filters.phMax),
+    from: filters.from ?? '',
+    to: filters.to ?? '',
+  };
+}
+
+/** Accepts the pt-BR comma decimal separator ("5,5") as well as dots. */
+function parseDecimalInput(value: string): number | undefined {
+  const trimmed = value.trim().replace(',', '.');
+  if (trimmed === '') {
+    return undefined;
+  }
+  return Number(trimmed);
+}
+
+function buildFilters(draft: FilterDraft): ObservatoryFilters {
+  return {
+    phMin: parseDecimalInput(draft.phMin),
+    phMax: parseDecimalInput(draft.phMax),
+    from: draft.from === '' ? undefined : draft.from,
+    to: draft.to === '' ? undefined : draft.to,
+  };
+}
+
+const inputClassName =
+  'h-12 w-full rounded-card border border-default bg-surface px-3 text-base text-text placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-60';
+
+function FilterField({
+  id,
+  label,
+  hint,
+  hintId,
+  children,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  hintId?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium text-text">
+        {label}
+      </label>
+      {children}
+      {hint ? (
+        <p id={hintId} className="text-sm text-muted">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Observatory filters (FR05): indicator, pH range and sampling date
+ * bounds. The panel stays collapsed behind the "Filtros" trigger at every
+ * breakpoint. When opened it expands in normal document flow (full width
+ * of the controls row), pushing the map and legend down instead of
+ * overlaying them.
+ *
+ * Edits are kept as a local string draft so intermediate/invalid typing is
+ * never sent upstream: each change is validated with
+ * `validateObservatoryFilters` and only valid results are emitted via
+ * `onChange` (the screen debounces the actual request). External filter
+ * changes re-sync the draft, while the panel's own emissions echoing back
+ * do not — so in-progress typing such as the pt-BR comma decimal is never
+ * rewritten mid-keystroke. "Perto de mim" only centers the map and is not
+ * a filter, so this panel never emits `h3`/`k`.
+ */
+export function FilterPanel({
+  filters,
+  onChange,
+  open,
+  onOpenChange,
+  metric,
+  onMetricChange,
+  disabled = false,
+}: FilterPanelProps) {
+  const [draft, setDraft] = useState<FilterDraft>(() => draftFromFilters(filters));
+  const [error, setError] = useState<string | null>(null);
+  const baseId = useId();
+  const panelId = `${baseId}-panel`;
+  const lastEmittedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const key = JSON.stringify(filters);
+    if (lastEmittedRef.current !== null && lastEmittedRef.current !== key) {
+      setDraft(draftFromFilters(filters));
+    }
+    lastEmittedRef.current = key;
+  }, [filters]);
+
+  const updateDraft = (patch: Partial<FilterDraft>) => {
+    const nextDraft = { ...draft, ...patch };
+    setDraft(nextDraft);
+    const candidate = buildFilters(nextDraft);
+    const validationError = validateObservatoryFilters(candidate);
+    setError(validationError);
+    if (validationError === null) {
+      lastEmittedRef.current = JSON.stringify(candidate);
+      onChange(candidate);
+    }
+  };
+
+  const handleClear = () => {
+    setDraft(EMPTY_DRAFT);
+    setError(null);
+    const cleared: ObservatoryFilters = {};
+    lastEmittedRef.current = JSON.stringify(cleared);
+    onChange(cleared);
+    // The Indicador picker lives in this panel, so clearing must also reset
+    // the map coloring to the default pH metric — otherwise only-metric
+    // filters appear to survive "Limpar filtros".
+    onMetricChange?.('ph');
+  };
+
+  const close = () => onOpenChange(false);
+
+  return (
+    <div className="contents">
+      <button
+        type="button"
+        onClick={() => onOpenChange(!open)}
+        disabled={disabled}
+        aria-expanded={open}
+        aria-controls={panelId}
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-card border border-default bg-surface px-5 text-base font-semibold text-text transition-colors hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-5 w-5"
+        >
+          <path d="M4 5h16l-6 7v5l-4 2v-7L4 5Z" />
+        </svg>
+        Filtros
+      </button>
+
+      <form
+        id={panelId}
+        aria-label="Filtros do observatório"
+        onSubmit={(event) => event.preventDefault()}
+        className={[
+          'bg-surface p-4',
+          open
+            ? 'static basis-full rounded-card border border-default shadow-sm'
+            : 'hidden',
+        ].join(' ')}
+      >
+        <div className="flex items-center justify-between gap-2 pb-2">
+          <h2 className="text-base font-semibold text-text">Filtros</h2>
+          <button
+            type="button"
+            onClick={close}
+            disabled={disabled}
+            className="inline-flex min-h-12 items-center justify-center rounded-card px-3 text-base font-semibold text-primary transition-colors hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Fechar
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-4">
+          {metric !== undefined && onMetricChange !== undefined ? (
+            <MetricSelector
+              value={metric}
+              onChange={onMetricChange}
+              disabled={disabled}
+            />
+          ) : null}
+
+          <FilterField id={`${baseId}-phMin`} label="pH mínimo">
+            <input
+              id={`${baseId}-phMin`}
+              type="text"
+              inputMode="decimal"
+              placeholder="Ex.: 5,5"
+              value={draft.phMin}
+              disabled={disabled}
+              onChange={(event) => updateDraft({ phMin: event.target.value })}
+              className={inputClassName}
+            />
+          </FilterField>
+
+          <FilterField id={`${baseId}-phMax`} label="pH máximo">
+            <input
+              id={`${baseId}-phMax`}
+              type="text"
+              inputMode="decimal"
+              placeholder="Ex.: 7"
+              value={draft.phMax}
+              disabled={disabled}
+              onChange={(event) => updateDraft({ phMax: event.target.value })}
+              className={inputClassName}
+            />
+          </FilterField>
+
+          <FilterField id={`${baseId}-from`} label="Data inicial">
+            <input
+              id={`${baseId}-from`}
+              type="date"
+              value={draft.from}
+              disabled={disabled}
+              onChange={(event) => updateDraft({ from: event.target.value })}
+              className={inputClassName}
+            />
+          </FilterField>
+
+          <FilterField id={`${baseId}-to`} label="Data final">
+            <input
+              id={`${baseId}-to`}
+              type="date"
+              value={draft.to}
+              disabled={disabled}
+              onChange={(event) => updateDraft({ to: event.target.value })}
+              className={inputClassName}
+            />
+          </FilterField>
+
+        </div>
+
+        {error ? (
+          <p role="alert" className="pt-3 text-sm text-danger">
+            {error}
+          </p>
+        ) : null}
+
+        <div className="pt-4">
+          <button
+            type="button"
+            onClick={handleClear}
+            disabled={disabled}
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-card border border-default bg-surface px-5 text-base font-semibold text-text transition-colors hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          >
+            Limpar filtros
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
