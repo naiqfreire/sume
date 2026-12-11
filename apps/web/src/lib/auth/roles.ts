@@ -7,16 +7,16 @@ export const ROLE_LABELS: Record<Role, string> = {
   FIELD_AGENT: 'Agente de campo',
 };
 
-const ADMIN_PREFIXES = ['/auditoria'] as const;
-const AUTHENTICATED_PREFIXES = ['/captura', '/produtores'] as const;
+const ADMIN_PREFIXES = ['/audit'] as const;
+const AUTHENTICATED_PREFIXES = ['/capture', '/farmers'] as const;
 
 export function isRole(value: unknown): value is Role {
   return typeof value === 'string' && (ROLES as readonly string[]).includes(value);
 }
 
 export function defaultRouteFor(role: Role | null): string {
-  if (role === 'ADMIN') return '/auditoria';
-  if (role === 'FIELD_AGENT') return '/captura';
+  if (role === 'ADMIN') return '/audit';
+  if (role === 'FIELD_AGENT') return '/capture';
   return '/login';
 }
 
