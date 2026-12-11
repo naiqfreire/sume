@@ -6,6 +6,12 @@ import { samplesService } from '@/services/samples';
 import type { AuditSample } from '@/services/samples';
 import { AuditQueue } from './AuditQueue';
 
+const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace, push: vi.fn() }),
+}));
+
 vi.mock('@/services/samples', () => ({
   SAMPLES_PAGE_LIMIT: 100,
   samplesService: {
@@ -27,6 +33,8 @@ function sample(overrides: Partial<AuditSample> = {}): AuditSample {
     magnesium: 0.9,
     potassium: 0.4,
     phosphorus: 12.5,
+    latitude: -6.0674,
+    longitude: -49.9021,
     h3Index: '87a8c1a0dffffff',
     status: 'PENDING_VALIDATION',
     collectedAt: '2026-12-10T17:30:00.000Z',
@@ -40,6 +48,7 @@ function sample(overrides: Partial<AuditSample> = {}): AuditSample {
 
 beforeEach(() => {
   listByStatus.mockReset();
+  replace.mockReset();
 });
 
 describe('AuditQueue', () => {
@@ -56,7 +65,7 @@ describe('AuditQueue', () => {
     );
 
     const link = await screen.findByRole('link', { name: /amostra/i });
-    expect(link).toHaveAttribute('href', '/auditoria/sample-1');
+    expect(link).toHaveAttribute('href', '/audit/sample-1');
 
     const row = within(await screen.findByRole('listitem'));
     expect(row.getByText('Pendente')).toBeInTheDocument();
@@ -117,6 +126,28 @@ describe('AuditQueue', () => {
 
     expect(await screen.findByRole('link', { name: /amostra/i })).toBeInTheDocument();
     expect(listByStatus).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the approval feedback and clears the feedback param', async () => {
+    listByStatus.mockResolvedValue([]);
+
+    render(<AuditQueue feedback="approved" />);
+
+    expect(
+      await screen.findByText('Amostra aprovada com sucesso.'),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/audit'));
+  });
+
+  it('shows the rejection feedback and clears the feedback param', async () => {
+    listByStatus.mockResolvedValue([]);
+
+    render(<AuditQueue feedback="rejected" />);
+
+    expect(
+      await screen.findByText('Amostra rejeitada.'),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/audit'));
   });
 
   it('warns when the API page window filled up', async () => {

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -45,10 +46,38 @@ const EMPTY_DESCRIPTIONS: Record<SampleStatus, string> = {
   REJECTED: 'Nenhuma amostra foi rejeitada até agora.',
 };
 
-export function AuditQueue() {
+export type AuditFeedback = 'approved' | 'rejected';
+
+export interface AuditQueueProps {
+  /** One-time decision feedback passed from the server page; null normally. */
+  feedback?: AuditFeedback | null;
+}
+
+const FEEDBACK_MESSAGES: Record<AuditFeedback, string> = {
+  approved: 'Amostra aprovada com sucesso.',
+  rejected: 'Amostra rejeitada.',
+};
+
+const FEEDBACK_CLASSES: Record<AuditFeedback, string> = {
+  approved: 'border-success bg-success/10 text-success',
+  rejected: 'border-danger bg-danger/10 text-danger',
+};
+
+export function AuditQueue({ feedback: initialFeedback = null }: AuditQueueProps) {
+  const router = useRouter();
+  const replace = router.replace;
   const [status, setStatus] = useState<SampleStatus>('PENDING_VALIDATION');
   const [reloadKey, setReloadKey] = useState(0);
   const [snapshot, setSnapshot] = useState<QueueSnapshot | null>(null);
+  // Capture the mount-time feedback: clearing ?feedback= re-renders the page
+  // without it, but the banner must survive for this mount only.
+  const [feedback] = useState<AuditFeedback | null>(initialFeedback);
+
+  useEffect(() => {
+    if (initialFeedback !== null) {
+      replace('/audit');
+    }
+  }, [initialFeedback, replace]);
 
   const requestKey = `${status}:${reloadKey}`;
   const current =
@@ -107,6 +136,15 @@ export function AuditQueue() {
         description="Revise as amostras de solo antes de publicá-las no observatório."
       />
 
+      {feedback !== null ? (
+        <p
+          role="status"
+          className={`rounded-card border px-3 py-2 text-sm ${FEEDBACK_CLASSES[feedback]}`}
+        >
+          {FEEDBACK_MESSAGES[feedback]}
+        </p>
+      ) : null}
+
       <Select
         label="Status"
         value={status}
@@ -154,7 +192,7 @@ export function AuditQueue() {
             {samples.map((sample) => (
               <li key={sample.id}>
                 <Link
-                  href={`/auditoria/${sample.id}`}
+                  href={`/audit/${sample.id}`}
                   aria-label={`Revisar amostra coletada em ${formatSampleDate(
                     sample.collectedAt,
                   )}`}
