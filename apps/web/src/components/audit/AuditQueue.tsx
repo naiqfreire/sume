@@ -63,6 +63,9 @@ const FEEDBACK_CLASSES: Record<AuditFeedback, string> = {
   rejected: 'border-danger bg-danger/10 text-danger',
 };
 
+/** How long the floating decision feedback stays in the viewport. */
+const FEEDBACK_DISMISS_MS = 2000;
+
 export function AuditQueue({ feedback: initialFeedback = null }: AuditQueueProps) {
   const router = useRouter();
   const replace = router.replace;
@@ -70,14 +73,22 @@ export function AuditQueue({ feedback: initialFeedback = null }: AuditQueueProps
   const [reloadKey, setReloadKey] = useState(0);
   const [snapshot, setSnapshot] = useState<QueueSnapshot | null>(null);
   // Capture the mount-time feedback: clearing ?feedback= re-renders the page
-  // without it, but the banner must survive for this mount only.
-  const [feedback] = useState<AuditFeedback | null>(initialFeedback);
+  // without it, but the floating box must survive for this mount only.
+  const [feedback, setFeedback] = useState<AuditFeedback | null>(initialFeedback);
 
   useEffect(() => {
     if (initialFeedback !== null) {
       replace('/audit');
     }
   }, [initialFeedback, replace]);
+
+  useEffect(() => {
+    if (feedback === null) {
+      return undefined;
+    }
+    const timer = setTimeout(() => setFeedback(null), FEEDBACK_DISMISS_MS);
+    return () => clearTimeout(timer);
+  }, [feedback]);
 
   const requestKey = `${status}:${reloadKey}`;
   const current =
@@ -139,7 +150,7 @@ export function AuditQueue({ feedback: initialFeedback = null }: AuditQueueProps
       {feedback !== null ? (
         <p
           role="status"
-          className={`rounded-card border px-3 py-2 text-sm ${FEEDBACK_CLASSES[feedback]}`}
+          className={`pointer-events-none fixed inset-x-4 top-20 z-50 mx-auto w-full max-w-md rounded-card border px-4 py-3 text-center text-sm shadow-lg ${FEEDBACK_CLASSES[feedback]}`}
         >
           {FEEDBACK_MESSAGES[feedback]}
         </p>

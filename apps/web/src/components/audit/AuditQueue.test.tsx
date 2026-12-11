@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/services/api-client';
@@ -137,6 +137,36 @@ describe('AuditQueue', () => {
       await screen.findByText('Amostra aprovada com sucesso.'),
     ).toBeInTheDocument();
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/audit'));
+  });
+
+  it('floats the approval feedback and dismisses it after two seconds', async () => {
+    vi.useFakeTimers();
+    try {
+      listByStatus.mockResolvedValue([]);
+
+      render(<AuditQueue feedback="approved" />);
+
+      const feedback = screen.getByText('Amostra aprovada com sucesso.');
+      expect(feedback.className).toContain('fixed');
+      expect(feedback.className).toContain('z-50');
+      expect(feedback.className).toContain('pointer-events-none');
+
+      act(() => {
+        vi.advanceTimersByTime(1999);
+      });
+      expect(
+        screen.getByText('Amostra aprovada com sucesso.'),
+      ).toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(
+        screen.queryByText('Amostra aprovada com sucesso.'),
+      ).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows the rejection feedback and clears the feedback param', async () => {
