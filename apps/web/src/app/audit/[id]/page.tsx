@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: 'Revisão da amostra',
 };
 
-export default async function AuditoriaReviewPage({
+export default async function AuditReviewPage({
   params,
 }: {
   params: Promise<{ id: string }>;
