@@ -341,11 +341,11 @@ numbers, never colors.
 
 **TDD checklist**
 
-- [ ] Default query requests `PENDING_VALIDATION` and caps at 100.
-- [ ] Decision payload matches the API; note is optional and trimmed.
-- [ ] `409` refreshes the list and shows the conflict state.
-- [ ] `FIELD_AGENT` cannot render the audit route.
-- [ ] `npm run lint --workspace web`, `npm run build --workspace web`,
+- [x] Default query requests `PENDING_VALIDATION` and caps at 100.
+- [x] Decision payload matches the API; note is optional and trimmed.
+- [x] `409` refreshes the list and shows the conflict state.
+- [x] `FIELD_AGENT` cannot render the audit route.
+- [x] `npm run lint --workspace web`, `npm run build --workspace web`,
       `npm test --workspace web`.
 
 ---
