@@ -21,7 +21,7 @@ function NewFarmerScreen() {
       <FarmerForm
         submit={(payload) => farmersService.create(payload)}
         onSaved={() => {
-          router.push('/produtores');
+          router.push('/farmers');
         }}
       />
     </>
