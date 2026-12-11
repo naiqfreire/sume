@@ -45,7 +45,7 @@ describe('FarmersPage', () => {
     expect(listMock).toHaveBeenCalledTimes(1);
     expect(
       screen.getByRole('link', { name: 'Novo produtor' }),
-    ).toHaveAttribute('href', '/produtores/novo');
+    ).toHaveAttribute('href', '/farmers/new');
   });
 
   it('shows the load error and refetches on retry', async () => {
