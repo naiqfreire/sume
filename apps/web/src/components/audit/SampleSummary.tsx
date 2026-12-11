@@ -1,5 +1,6 @@
 import { Card } from '@/components/ui/Card';
 import {
+  formatCoordinates,
   formatMetric,
   formatSampleDate,
   SAMPLE_METRIC_FIELDS,
@@ -58,7 +59,10 @@ export function SampleSummary({ sample }: SampleSummaryProps) {
           label="Data de coleta"
           value={formatSampleDate(sample.collectedAt)}
         />
-        <DetailRow label="Célula H3" value={sample.h3Index} mono />
+        <DetailRow
+          label="Localização"
+          value={formatCoordinates(sample.latitude, sample.longitude)}
+        />
         {sample.reviewedAt ? (
           <DetailRow
             label="Revisada em"

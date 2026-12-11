@@ -12,6 +12,8 @@ const SAMPLE: AuditSample = {
   magnesium: 0.9,
   potassium: 0.4,
   phosphorus: 12.5,
+  latitude: -6.0674,
+  longitude: -49.9021,
   h3Index: '87a8c1a0dffffff',
   status: 'PENDING_VALIDATION',
   collectedAt: '2026-12-10T17:30:00.000Z',
@@ -33,17 +35,13 @@ describe('SampleSummary', () => {
     expect(screen.getByText('12,5')).toBeInTheDocument();
   });
 
-  it('shows the collection date and the H3 cell instead of coordinates', () => {
-    const { container } = render(<SampleSummary sample={SAMPLE} />);
+  it('shows the location and collection date instead of the H3 cell', () => {
+    render(<SampleSummary sample={SAMPLE} />);
 
+    expect(screen.getByText('Localização')).toBeInTheDocument();
+    expect(screen.getByText('-6,0674, -49,9021')).toBeInTheDocument();
+    expect(screen.queryByText('87a8c1a0dffffff')).not.toBeInTheDocument();
     expect(screen.getByText('10/12/2026 às 14:30')).toBeInTheDocument();
-    expect(screen.getByText('87a8c1a0dffffff')).toBeInTheDocument();
-
-    const text = container.textContent ?? '';
-    expect(text).not.toMatch(/latitude/i);
-    expect(text).not.toMatch(/longitude/i);
-    expect(text).not.toMatch(/-6[.,]0/);
-    expect(text).not.toMatch(/49[.,]9/);
   });
 
   it('shows the reviewer note and review date when the sample is reviewed', () => {
