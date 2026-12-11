@@ -22,6 +22,12 @@ export interface ObservatoryMapProps {
   metric: ObservatoryMetric;
   /** H3 cell to fly to (near-me lookup); `null` keeps the current view. */
   centerH3?: string | null;
+  /**
+   * Incremented on every near-me request. Repeat clicks resolve to the same
+   * cell string, so without this nonce the fly effect would not re-run after
+   * the user dragged the map away.
+   */
+  centerNonce?: number;
   className?: string;
 }
 
@@ -36,6 +42,7 @@ export function ObservatoryMap({
   cells,
   metric,
   centerH3 = null,
+  centerNonce = 0,
   className,
 }: ObservatoryMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -72,7 +79,7 @@ export function ObservatoryMap({
     if (map !== null && centerH3 !== null) {
       map.flyTo(centerForCell(centerH3), NEAR_ME_ZOOM);
     }
-  }, [map, centerH3]);
+  }, [map, centerH3, centerNonce]);
 
   return (
     <>

@@ -127,6 +127,25 @@ describe('ObservatoryMap', () => {
     expect(leafletState.flyTos[0]?.center[1]).toBeCloseTo(expectedLng);
   });
 
+  it('flies again to the same cell when a new center nonce arrives', () => {
+    const { rerender } = render(
+      <ObservatoryMap cells={[]} metric="ph" centerH3={NEAR_CELL} centerNonce={1} />,
+    );
+    expect(leafletState.flyTos).toHaveLength(1);
+
+    // Re-rendering with identical props must not re-fly (user may have
+    // dragged the map in the meantime; only a new request should move it).
+    rerender(
+      <ObservatoryMap cells={[]} metric="ph" centerH3={NEAR_CELL} centerNonce={1} />,
+    );
+    expect(leafletState.flyTos).toHaveLength(1);
+
+    rerender(
+      <ObservatoryMap cells={[]} metric="ph" centerH3={NEAR_CELL} centerNonce={2} />,
+    );
+    expect(leafletState.flyTos).toHaveLength(2);
+  });
+
   it('removes the map on unmount', () => {
     const { unmount } = render(<ObservatoryMap cells={[]} metric="ph" />);
 
