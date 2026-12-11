@@ -58,9 +58,14 @@ const FEEDBACK_MESSAGES: Record<AuditFeedback, string> = {
   rejected: 'Amostra rejeitada.',
 };
 
-const FEEDBACK_CLASSES: Record<AuditFeedback, string> = {
-  approved: 'border-success bg-success/10 text-success',
-  rejected: 'border-danger bg-danger/10 text-danger',
+const FEEDBACK_BORDER_CLASSES: Record<AuditFeedback, string> = {
+  approved: 'border-success',
+  rejected: 'border-danger',
+};
+
+const FEEDBACK_ICON_CLASSES: Record<AuditFeedback, string> = {
+  approved: 'text-success',
+  rejected: 'text-danger',
 };
 
 /** How long the floating decision feedback stays in the viewport. */
@@ -150,9 +155,28 @@ export function AuditQueue({ feedback: initialFeedback = null }: AuditQueueProps
       {feedback !== null ? (
         <p
           role="status"
-          className={`pointer-events-none fixed inset-x-4 top-20 z-50 mx-auto w-full max-w-md rounded-card border px-4 py-3 text-center text-sm shadow-lg ${FEEDBACK_CLASSES[feedback]}`}
+          className={`pointer-events-none fixed inset-x-4 top-20 z-50 mx-auto flex w-full max-w-md items-center justify-center gap-2 rounded-card border bg-white px-4 py-3 text-center text-sm text-black shadow-lg ${FEEDBACK_BORDER_CLASSES[feedback]}`}
         >
-          {FEEDBACK_MESSAGES[feedback]}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={`h-5 w-5 shrink-0 ${FEEDBACK_ICON_CLASSES[feedback]}`}
+          >
+            {feedback === 'approved' ? (
+              <path d="M20 6 9 17l-5-5" />
+            ) : (
+              <>
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </>
+            )}
+          </svg>
+          <span>{FEEDBACK_MESSAGES[feedback]}</span>
         </p>
       ) : null}
 

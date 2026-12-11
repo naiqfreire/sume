@@ -146,10 +146,20 @@ describe('AuditQueue', () => {
 
       render(<AuditQueue feedback="approved" />);
 
-      const feedback = screen.getByText('Amostra aprovada com sucesso.');
+      const feedback = screen.getByText('Amostra aprovada com sucesso.')
+        .parentElement as HTMLElement;
       expect(feedback.className).toContain('fixed');
       expect(feedback.className).toContain('z-50');
       expect(feedback.className).toContain('pointer-events-none');
+      // Solid white box with black text (never the translucent tint); the
+      // status color lives on the icon only.
+      expect(feedback.className).toContain('bg-white');
+      expect(feedback.className).toContain('text-black');
+      expect(feedback.className).not.toContain('bg-success/10');
+      expect(feedback.className).not.toContain('text-success');
+      expect(feedback.querySelector('svg')?.getAttribute('class')).toContain(
+        'text-success',
+      );
 
       act(() => {
         vi.advanceTimersByTime(1999);
@@ -174,9 +184,15 @@ describe('AuditQueue', () => {
 
     render(<AuditQueue feedback="rejected" />);
 
-    expect(
-      await screen.findByText('Amostra rejeitada.'),
-    ).toBeInTheDocument();
+    const message = await screen.findByText('Amostra rejeitada.');
+    expect(message).toBeInTheDocument();
+    const feedback = message.parentElement as HTMLElement;
+    expect(feedback.className).toContain('bg-white');
+    expect(feedback.className).toContain('text-black');
+    expect(feedback.className).not.toContain('bg-danger/10');
+    expect(feedback.querySelector('svg')?.getAttribute('class')).toContain(
+      'text-danger',
+    );
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/audit'));
   });
 
