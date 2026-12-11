@@ -64,6 +64,6 @@ describe('EditFarmerPage', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Voltar para a lista' }),
-    ).toHaveAttribute('href', '/produtores');
+    ).toHaveAttribute('href', '/farmers');
   });
 });
