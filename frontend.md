@@ -20,7 +20,9 @@ Dexie.js, Leaflet.js, `h3-js`, Vitest + React Testing Library + `fake-indexeddb`
 **Spec:** `SPEC.md` (FR01–FR05, NFR01/NFR03/NFR05), `AGENTS.md`, `backend.md`.
 
 > **Repository status**: `apps/web` now uses the Next.js App Router
-> (foundation landed in Task 1). Task-specific routes are added by Tasks 2–5.
+> (foundation landed in Task 1) and ships offline sample capture plus the local
+> sync queue (Task 3). Remaining task-specific routes are added by Tasks 2, 4
+> and 5.
 
 ## Global constraints
 
@@ -282,7 +284,7 @@ numbers, never colors.
 - Create `apps/web/src/app/captura/page.tsx`,
   `apps/web/src/app/captura/fila/page.tsx`.
 - Create `apps/web/src/components/capture/SampleForm.tsx`,
-  `SyncStatusBadge.tsx`, `OfflineBanner.tsx`.
+  `SyncStatusBadge.tsx`, `OfflineBanner.tsx`, `SyncQueue.tsx` (queue screen UI).
 - Create `apps/web/src/lib/db/dexie.ts` (queue schema + queries).
 - Create `apps/web/src/lib/sync/engine.ts` + spec.
 - Create `apps/web/src/lib/validation/sample.ts` + spec.
@@ -303,13 +305,13 @@ numbers, never colors.
 
 **TDD checklist**
 
-- [ ] Submitting while offline persists one row and performs no network call.
-- [ ] Sync sends batches of ≤ 500 and marks `synced` only on success.
-- [ ] Retry after a network error reuses the same `clientSampleId`.
-- [ ] `4xx` marks `failed` and keeps the API message; `5xx` leaves it `queued`.
-- [ ] Two triggers (submit + `online`) never sync the same item twice.
-- [ ] Geolocation denial blocks submit with a clear message and no coordinates.
-- [ ] `npm run lint --workspace web`, `npm run build --workspace web`,
+- [x] Submitting while offline persists one row and performs no network call.
+- [x] Sync sends batches of ≤ 500 and marks `synced` only on success.
+- [x] Retry after a network error reuses the same `clientSampleId`.
+- [x] `4xx` marks `failed` and keeps the API message; `5xx` leaves it `queued`.
+- [x] Two triggers (submit + `online`) never sync the same item twice.
+- [x] Geolocation denial blocks submit with a clear message and no coordinates.
+- [x] `npm run lint --workspace web`, `npm run build --workspace web`,
       `npm test --workspace web`.
 
 ---
