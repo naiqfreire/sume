@@ -1,0 +1,70 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens — single source of truth for color.
+ * Use semantic utilities (bg-primary, text-muted, border-default) in components;
+ * never hard-code a hex value outside this block.
+ */
+@theme static {
+  --color-bg: #f6f4ee;
+  --color-surface: #ffffff;
+  --color-surface-alt: #ece7da;
+  --color-border: #d6d0c0;
+  /* Alias so `border-default` reads naturally; same value as --color-border. */
+  --color-default: #d6d0c0;
+  --color-text: #1e2a24;
+  --color-muted: #5c6b62;
+  --color-primary: #2f6b4f;
+  --color-primary-strong: #24543e;
+  --color-on-primary: #ffffff;
+  --color-accent: #b86b2e;
+  --color-success: #2e7d32;
+  --color-warning: #a15c00;
+  --color-danger: #b3261e;
+  --color-on-danger: #ffffff;
+  --color-info: #2a5d9f;
+  --color-focus: #2a5d9f;
+
+  --map-scale-1: #b3261e;
+  --map-scale-2: #d9772b;
+  --map-scale-3: #e0b93f;
+  --map-scale-4: #8cb05a;
+  --map-scale-5: #2f6b4f;
+
+  --radius-card: 12px;
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, 'Noto Sans', sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+}
+
+/* Bottom navigation clearance for notched devices. */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
