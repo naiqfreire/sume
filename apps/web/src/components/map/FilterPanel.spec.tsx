@@ -1,7 +1,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { latLngToCell } from 'h3-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ObservatoryFilters } from '../../lib/h3/observatory';
+import type {
+  ObservatoryFilters,
+  ObservatoryMetric,
+} from '../../lib/h3/observatory';
 import { FilterPanel } from './FilterPanel';
 
 afterEach(() => cleanup());
@@ -44,7 +47,7 @@ describe('FilterPanel', () => {
   });
 
   it('emits date bounds and the ring size', () => {
-    const { onChange } = setup();
+    const { onChange } = setup({ h3: CELL, k: 2 });
 
     fireEvent.change(screen.getByLabelText('Data inicial'), {
       target: { value: '2026-01-01' },
@@ -56,7 +59,91 @@ describe('FilterPanel', () => {
     fireEvent.change(screen.getByLabelText('Raio de busca'), {
       target: { value: '3' },
     });
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ k: 3 }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ k: 3, h3: CELL }),
+    );
+  });
+
+  it('disables the ring select until a near-me cell is set', () => {
+    setup();
+
+    expect(screen.getByLabelText('Raio de busca')).toBeDisabled();
+  });
+
+  it('enables the ring select once a near-me cell is set', () => {
+    setup({ h3: CELL, k: 2 });
+
+    expect(screen.getByLabelText('Raio de busca')).not.toBeDisabled();
+  });
+
+  it('syncs the draft when filters change outside the panel', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <FilterPanel
+        filters={{ h3: CELL, k: 2 }}
+        onChange={onChange}
+        open
+        onOpenChange={vi.fn()}
+      />,
+    );
+
+    rerender(
+      <FilterPanel
+        filters={{ h3: CELL, k: 0, phMin: 5 }}
+        onChange={onChange}
+        open
+        onOpenChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText('Raio de busca')).toHaveValue('0');
+    expect(screen.getByLabelText('pH mínimo')).toHaveValue('5');
+  });
+
+  it('renders the Indicador select inside the panel', () => {
+    const onMetricChange = vi.fn<(metric: ObservatoryMetric) => void>();
+    render(
+      <FilterPanel
+        filters={{}}
+        onChange={vi.fn()}
+        open
+        onOpenChange={vi.fn()}
+        metric="ph"
+        onMetricChange={onMetricChange}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText('Indicador'), {
+      target: { value: 'calcium' },
+    });
+
+    expect(onMetricChange).toHaveBeenCalledWith('calcium');
+  });
+
+  it('shows the trigger at every breakpoint and toggles the panel', () => {
+    const { onOpenChange } = setup({}, true);
+
+    const trigger = screen.getByRole('button', { name: 'Filtros' });
+    expect(trigger.className).not.toContain('md:hidden');
+
+    fireEvent.click(trigger);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('hides the panel at every breakpoint while closed', () => {
+    const { container } = render(
+      <FilterPanel
+        filters={{}}
+        onChange={vi.fn()}
+        open={false}
+        onOpenChange={vi.fn()}
+      />,
+    );
+
+    const form = container.querySelector('form');
+    expect(form?.className).toContain('hidden');
+    expect(form?.className).not.toContain('md:block');
+    expect(form?.className).not.toContain('md:static');
   });
 
   it('preserves the near-me cell when other filters change', () => {

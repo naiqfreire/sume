@@ -1,15 +1,20 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   validateObservatoryFilters,
   type ObservatoryFilters,
+  type ObservatoryMetric,
 } from '../../lib/h3/observatory';
+import { MetricSelector } from './MetricSelector';
 
 export interface FilterPanelProps {
   filters: ObservatoryFilters;
   onChange: (filters: ObservatoryFilters) => void;
-  /** Mobile bottom-sheet visibility; ignored at `md:` and above. */
+  /** Collapsed-by-default visibility at every breakpoint. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** When set (with `onMetricChange`), the Indicador picker joins the panel. */
+  metric?: ObservatoryMetric;
+  onMetricChange?: (metric: ObservatoryMetric) => void;
   disabled?: boolean;
 }
 
@@ -88,21 +93,29 @@ function FilterField({
 }
 
 /**
- * Observatory filters (FR05): pH range, sampling date bounds and the
- * near-me ring size. On mobile the panel is a bottom sheet opened from the
- * "Filtros" trigger; at `md:` and above it renders as a static card.
+ * Observatory filters (FR05): indicator, pH range, sampling date bounds and
+ * the near-me ring size. The panel stays collapsed behind the "Filtros"
+ * trigger at every breakpoint: a bottom sheet on mobile, a static card on
+ * `md:` and above.
  *
  * Edits are kept as a local string draft so intermediate/invalid typing is
  * never sent upstream: each change is validated with
  * `validateObservatoryFilters` and only valid results are emitted via
  * `onChange` (the screen debounces the actual request). The near-me cell
- * (`h3`) is owned by the screen and preserved verbatim here.
+ * (`h3`) is owned by the screen and preserved verbatim here. External filter
+ * changes (e.g. near-me setting `h3`/`k`) re-sync the draft, while the
+ * panel's own emissions echoing back do not — so in-progress typing such as
+ * the pt-BR comma decimal is never rewritten mid-keystroke. The ring size
+ * only applies to the near-me cell, so its select stays disabled until a
+ * cell is set.
  */
 export function FilterPanel({
   filters,
   onChange,
   open,
   onOpenChange,
+  metric,
+  onMetricChange,
   disabled = false,
 }: FilterPanelProps) {
   const [draft, setDraft] = useState<FilterDraft>(() => draftFromFilters(filters));
@@ -110,6 +123,15 @@ export function FilterPanel({
   const baseId = useId();
   const panelId = `${baseId}-panel`;
   const kHintId = `${baseId}-k-hint`;
+  const lastEmittedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const key = JSON.stringify(filters);
+    if (lastEmittedRef.current !== null && lastEmittedRef.current !== key) {
+      setDraft(draftFromFilters(filters));
+    }
+    lastEmittedRef.current = key;
+  }, [filters]);
 
   const updateDraft = (patch: Partial<FilterDraft>) => {
     const nextDraft = { ...draft, ...patch };
@@ -118,6 +140,7 @@ export function FilterPanel({
     const validationError = validateObservatoryFilters(candidate);
     setError(validationError);
     if (validationError === null) {
+      lastEmittedRef.current = JSON.stringify(candidate);
       onChange(candidate);
     }
   };
@@ -125,20 +148,22 @@ export function FilterPanel({
   const handleClear = () => {
     setDraft(EMPTY_DRAFT);
     setError(null);
-    onChange({ h3: filters.h3, k: DEFAULT_RING });
+    const cleared: ObservatoryFilters = { h3: filters.h3, k: DEFAULT_RING };
+    lastEmittedRef.current = JSON.stringify(cleared);
+    onChange(cleared);
   };
 
   const close = () => onOpenChange(false);
 
   return (
-    <div>
+    <div className="min-w-0 flex-1">
       <button
         type="button"
-        onClick={() => onOpenChange(true)}
+        onClick={() => onOpenChange(!open)}
         disabled={disabled}
         aria-expanded={open}
         aria-controls={panelId}
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-card border border-default bg-surface px-5 text-base font-semibold text-text transition-colors hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-60 md:hidden"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-card border border-default bg-surface px-5 text-base font-semibold text-text transition-colors hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-60"
       >
         <svg
           aria-hidden="true"
@@ -171,9 +196,8 @@ export function FilterPanel({
         className={[
           'bg-surface p-4',
           open
-            ? 'pb-safe fixed inset-x-0 bottom-0 z-40 max-h-[85dvh] overflow-y-auto rounded-t-card shadow-lg'
+            ? 'pb-safe fixed inset-x-0 bottom-0 z-40 max-h-[85dvh] overflow-y-auto rounded-t-card shadow-lg md:static md:z-auto md:max-h-none md:overflow-visible md:rounded-card md:border md:border-default md:shadow-sm'
             : 'hidden',
-          'md:static md:block md:z-auto md:max-h-none md:overflow-visible md:rounded-card md:border md:border-default md:shadow-sm',
         ].join(' ')}
       >
         <div className="flex items-center justify-between gap-2 pb-2">
@@ -182,13 +206,21 @@ export function FilterPanel({
             type="button"
             onClick={close}
             disabled={disabled}
-            className="inline-flex min-h-12 items-center justify-center rounded-card px-3 text-base font-semibold text-primary transition-colors hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-60 md:hidden"
+            className="inline-flex min-h-12 items-center justify-center rounded-card px-3 text-base font-semibold text-primary transition-colors hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-60"
           >
             Fechar
           </button>
         </div>
 
         <div className="flex flex-col gap-4">
+          {metric !== undefined && onMetricChange !== undefined ? (
+            <MetricSelector
+              value={metric}
+              onChange={onMetricChange}
+              disabled={disabled}
+            />
+          ) : null}
+
           <FilterField id={`${baseId}-phMin`} label="pH mínimo">
             <input
               id={`${baseId}-phMin`}
@@ -246,7 +278,7 @@ export function FilterPanel({
             <select
               id={`${baseId}-k`}
               value={draft.k}
-              disabled={disabled}
+              disabled={disabled || filters.h3 === undefined}
               aria-describedby={kHintId}
               onChange={(event) =>
                 updateDraft({ k: Number(event.target.value) })
